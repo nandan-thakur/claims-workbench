@@ -207,5 +207,37 @@
   - Live PostgreSQL 19 + Spring Boot `4.2.0` + Vite `8.4.4` browser verification passed all 10 milestones: empty landing (`01-empty-bootstrap.png`), `demo_seed.sql` Admin credentials (`02-admin-credentials.png`), Admin workbench & FilterBar adjuster filter + global `ProfileDialog` (`03-admin-workbench.png`), Adjusters & Access (`04-admin-adjusters.png`), impersonated Sarah Chen panel (`05-adjuster-panel.png`), Profile & Access Scope (`06-profile-dialog.png`), plus manual `sarah.chen` login without Admin controls.
   - Final checks after polish edits: `npm run backend:test` (`15/15` passing in `18.167 s`), `npm run frontend:lint` (`0` errors), `npm run frontend:test` (`4` files, `13/13` passing), and `npm run frontend:build` (`964 ms`).
 
+---
+
+## Entry 12 — Phase 10: Local Browser Documentation Portal (`docs/index.html`), Walkthrough Guide & Final Sync
+
+**Context**: Building an offline-ready local browser documentation hub in `docs/` (without GitHub Pages workflow files, per developer direction), creating `docs/WALKTHROUGH_NOTES.md`, cleaning up inconsistent scaffold READMEs, running final checks, and merging `development` into `main`.
+
+- **What AI Proposed**:
+  - Initially planned a standard `docs/index.html` fetching sibling `.md` / `.yaml` files dynamically alongside a GitHub Pages workflow.
+
+- **Developer Direction, Challenge & Override**:
+  - **Local-Only `file://` Chrome Opening Without GitHub Pages / Workflows**: Developer clarified that reviewers will open `docs/index.html` directly in local Chrome without deploying GitHub Pages or workflows. Because Chrome blocks `fetch()` across `file://` URLs with CORS errors, created `scripts/build-docs-bundle.mjs` (`npm run docs:bundle`) to generate `docs/docs-bundle.js` synchronously so `docs/index.html` renders all Markdown docs, ADRs, `AI_WORKING_JOURNAL.md`, `AGENTS.md`, OpenAPI Explorer/YAML, inline SVG architecture diagrams, and `docs/screenshots/*.png` lightbox cleanly over `file://` with zero server required.
+  - **Cleaned Up Inconsistent Scaffold README**: Developer questioned keeping `frontend/README.md` (default Vite template) while `backend/` had none; removed `frontend/README.md` so documentation remains centralized at root `README.md` + `docs/`.
+
+- **Outcome**:
+  - Created `docs/index.html`, `docs/docs-bundle.js`, `scripts/build-docs-bundle.mjs`, and `docs/WALKTHROUGH_NOTES.md`; verified all docs sections, search, SVG diagrams, OpenAPI Explorer, and screenshots lightbox cleanly in the browser (`0` console errors, `0` broken images/links).
+  - Final full-stack verification (`npm test`, `npm run frontend:lint`, `npm run build`) passed before merging `development` → `main`.
+
+---
+
+## Three AI-Wrong Moments (Caught & Corrected)
+
+1. **Premature Microservices, Lombok & Fragmented Frontend State (Entries 1–2)**: AI initially proposed splitting a sprint assessment into 4 microservices with Lombok, PostgreSQL 17, and TanStack Query alongside separate UI state. I overrode this to a **Modular Monolith** behind an OpenAPI 3.0.3 contract (`ADR-001`), Lombok-free Java 25 `record`s on **PostgreSQL 19** (`ADR-002`), and unified **Redux Toolkit + RTK Query + React Hook Form + Zod** (`ADR-003`), eliminating distributed transaction complexity and multi-store boilerplate.
+2. **Stale Environment Assumptions & Hand-Rolled Scaffolding (Entries 3 & 5)**: AI guessed `4.2.0.RELEASE` instead of Spring Boot `4.2.0`, mounted Postgres 19 at `/var/lib/postgresql/data` instead of `/var/lib/postgresql`, used `TIMESTAMPTZ` (breaking H2 tests), and initially hand-wrote Vite config files instead of using `npx create-vite`. Interrupting to inspect container logs, verify live stable versions, enforce official CLIs (`create-vite`, `shadcn`), and standardize DDL on `TIMESTAMP WITH TIME ZONE` resolved all toolchain failures cleanly.
+3. **RBAC Filter Scope, Detail Sync & Cache Leakage Bugs (Entries 9–11)**: AI placed an adjuster switcher in Admin's header bar, reused the queue-filtered `summary` inside Admin's `ProfileDialog` (causing filtered metrics to appear in Admin's own profile overview), initialized `selectedClaimId: 1` (triggering a `403` for non-Claim-1 adjusters), left stale claim details visible across adjuster filters, and used `invalidateTags` instead of `resetApiState()` on impersonation (`403` flash on `/api/v1/claims/4`). Catching these in review and browser E2E testing drove dedicated `profileSummary` isolation, `selectedClaimId: null`, deterministic queue sync, and zero-error (`0` HTTP `>= 400`) role switching.
+
+---
+
+## Closing Reflection
+
+Working with an AI coding agent significantly compressed the mechanical build time across boilerplate scaffolding, Flyway schema migrations, JPA specifications, OpenAPI documentation, and unit/component tests, allowing the sprint to cover production-grade features—optimistic locking, async transactional outbox workers, stateless JWT RBAC, and an offline browser documentation hub—within a tight window. At the same time, AI consistently performed poorly whenever assumptions met real runtime boundaries: newly released toolchains (Spring Boot 4.2 modular starters, PostgreSQL 19 container mounts, TypeScript 7), cross-state UX races (post-seed credential unmounting, filtered `ProfileDialog` scope, impersonation cache bleed), and shortcutting standard CLI scaffolds. Establishing hard phase gates—explicitly requiring online version checks, isolated automated tests (`15` backend + `13` frontend), live browser verification after every major shift, and synchronous documentation updates in `AGENTS.md`—turned AI speed into verifiable engineering quality. Most importantly, treating every AI suggestion as an untrusted draft to challenge and verify, rather than accept verbatim, was what kept the architecture cohesive and free of silent integration debt.
+
+
 
 

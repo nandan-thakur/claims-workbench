@@ -20,7 +20,8 @@
     "frontend:build": "npm --workspace=frontend run build",
     "frontend:lint": "npm --workspace=frontend run lint",
     "test": "npm run backend:test && npm run frontend:test",
-    "build": "npm run backend:build && npm run frontend:build"
+    "build": "npm run backend:build && npm run frontend:build",
+    "docs:bundle": "node scripts/build-docs-bundle.mjs"
   },
   "engines": {
     "node": ">=22.0.0",

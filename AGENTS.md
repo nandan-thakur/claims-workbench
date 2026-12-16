@@ -6,9 +6,11 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 
 ## 1. Repository Layout
 
-- `package.json` — Root npm workspace (`"workspaces": ["frontend"]`) and cross-platform orchestration scripts (`scripts/run-mvnw.mjs`, `scripts/dev-all.mjs`) for PostgreSQL, backend, and frontend.
+- `package.json` — Root npm workspace (`"workspaces": ["frontend"]`) and cross-platform orchestration scripts (`scripts/run-mvnw.mjs`, `scripts/dev-all.mjs`, `scripts/build-docs-bundle.mjs`) for PostgreSQL, backend, frontend, and offline docs bundling.
 - `docker-compose.yml` — PostgreSQL 19 Alpine (`protectyou-claims-db`, mounted at `/var/lib/postgresql`) with persistent volume `protectyou_pgdata`.
-- `docs/` — Single source of truth for all project documentation:
+- `docs/` — Single source of truth for all project documentation (kept centralized at root `README.md` + `docs/` rather than per-package scaffold READMEs like `create-vite`'s removed `frontend/README.md`):
+  - `docs/index.html` + `docs/docs-bundle.js` — Local-first browser documentation portal (works via Chrome `file://` with zero CORS issues; regenerate bundle with `npm run docs:bundle`).
+  - `docs/WALKTHROUGH_NOTES.md` — 15–20 minute presentation script and anticipated panel Q&A.
   - `docs/contracts/openapi.yaml` — OpenAPI 3.0.3 API contract between frontend and backend.
   - `docs/ARCHITECTURE.md` — Domain model, state machine, sync/async boundaries, and failure modes.
   - `docs/adr/` — Architecture Decision Records (`ADR-001` through `ADR-005`).
@@ -26,7 +28,7 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 - **Database**: `npm run db:up` | `npm run db:down` | `npm run db:reset` | `npm run db:logs`
 - **Backend**: `npm run backend:dev` | `npm run backend:test` | `npm run backend:build`
 - **Frontend**: `npm run frontend:dev` | `npm run frontend:test` | `npm run frontend:build` | `npm run frontend:lint`
-- **Full Stack**: `npm test` | `npm run build`
+- **Full Stack**: `npm test` | `npm run build` | `npm run docs:bundle`
 
 > **Note**: `scripts/run-mvnw.mjs` automatically selects `mvnw.cmd` (Windows, auto-discovering OpenJDK 25 if `JAVA_HOME` is stale) or `./mvnw` (macOS/Linux).
 
@@ -110,4 +112,4 @@ Every phase is **incomplete** until documentation matches the exact state of the
 ### How to Update
 - **Verify, never guess**: Only write package versions, file paths, symbol names, command flags, and test/build counts directly observed in tool output during that phase.
 - **Keep links clickable & accurate**: Verify relative links between `README.md`, `AGENTS.md`, and `docs/*` point to existing files.
-- **Review `git diff` on docs** alongside code before committing the phase.
+- **Review `git diff` on docs** alongside code before committing the phase, and run `npm run docs:bundle` after doc edits so `docs/index.html` stays synced offline.

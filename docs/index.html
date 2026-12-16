@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ProtectYou Claims Workbench — Documentation Portal</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-muted: #f1f5f9;
+        --sidebar-bg: #0f172a;
+        --sidebar-fg: #e2e8f0;
+        --sidebar-muted: #94a3b8;
+        --sidebar-active: #1e293b;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --border: #e2e8f0;
+        --primary: #1d4ed8;
+        --primary-soft: #eff6ff;
+        --primary-border: #bfdbfe;
+        --success: #15803d;
+        --success-soft: #f0fdf4;
+        --warning: #b45309;
+        --warning-soft: #fffbeb;
+        --code-bg: #0f172a;
+        --code-fg: #f8fafc;
+        --radius: 10px;
+        --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app-shell {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 292px;
+        flex-shrink: 0;
+        background: var(--sidebar-bg);
+        color: var(--sidebar-fg);
+        display: flex;
+        flex-direction: column;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        border-right: 1px solid #1e293b;
+      }
+
+      .brand {
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--primary);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      .brand-title {
+        font-weight: 650;
+        font-size: 14px;
+        line-height: 1.25;
+        color: #fff;
+      }
+
+      .brand-sub {
+        font-size: 12px;
+        color: var(--sidebar-muted);
+      }
+
+      .sidebar-search {
+        padding: 12px 14px;
+        border-bottom: 1px solid #1e293b;
+      }
+
+      .sidebar-search input {
+        width: 100%;
+        padding: 8px 11px;
+        border-radius: 7px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 13px;
+        outline: none;
+      }
+
+      .sidebar-search input::placeholder {
+        color: var(--sidebar-muted);
+      }
+
+      .sidebar-search input:focus {
+        border-color: #60a5fa;
+      }
+
+      .nav-groups {
+        padding: 10px 10px 24px;
+        flex: 1;
+      }
+
+      .nav-group-label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--sidebar-muted);
+        padding: 12px 10px 6px;
+      }
+
+      .nav-item {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        color: #cbd5e1;
+        padding: 8px 10px;
+        border-radius: 7px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        transition: background 0.14s ease, color 0.14s ease;
+      }
+
+      .nav-item:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+
+      .nav-item.active {
+        background: var(--primary);
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .nav-badge {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+      }
+
+      .nav-item.active .nav-badge {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+      }
+
+      /* Main workspace */
+      .main-area {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+        padding: 11px 28px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .menu-toggle {
+        display: none;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .breadcrumb-path {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        color: var(--text-muted);
+        background: var(--surface-muted);
+        padding: 4px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        font-size: 12.5px;
+        font-weight: 550;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        text-decoration: none;
+        font-family: inherit;
+      }
+
+      .btn:hover {
+        background: var(--surface-muted);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: #1e40af;
+      }
+
+      .content-wrap {
+        max-width: 1020px;
+        width: 100%;
+        margin: 24px auto 48px;
+        padding: 0 28px;
+      }
+
+      .doc-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 32px 38px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+
+      /* Markdown Typography */
+      .md h1 {
+        margin: 0 0 14px;
+        font-size: 27px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .md h2 {
+        margin: 28px 0 12px;
+        font-size: 20px;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--surface-muted);
+      }
+
+      .md h3 {
+        margin: 20px 0 8px;
+        font-size: 16.5px;
+        line-height: 1.35;
+      }
+
+      .md h4 {
+        margin: 16px 0 6px;
+        font-size: 14.5px;
+        color: var(--text-muted);
+      }
+
+      .md p {
+        margin: 0 0 13px;
+      }
+
+      .md ul,
+      .md ol {
+        margin: 0 0 14px;
+        padding-left: 22px;
+      }
+
+      .md li {
+        margin: 4px 0;
+      }
+
+      .md li.task-item {
+        list-style: none;
+        margin-left: -18px;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .task-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        margin-top: 4px;
+        flex-shrink: 0;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .task-box.checked {
+        background: var(--success-soft);
+        color: var(--success);
+        border: 1px solid #86efac;
+      }
+
+      .task-box.unchecked {
+        background: var(--surface-muted);
+        color: var(--text-muted);
+        border: 1px solid #cbd5e1;
+      }
+
+      .md hr {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 24px 0;
+      }
+
+      .md a {
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .md a:hover {
+        text-decoration: underline;
+      }
+
+      .md code {
+        font-family: var(--font-mono);
+        font-size: 12.75px;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        padding: 1px 5px;
+        border-radius: 5px;
+        color: #0f172a;
+      }
+
+      .code-block-wrap {
+        position: relative;
+        margin: 14px 0 18px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #1e293b;
+        background: var(--code-bg);
+      }
+
+      .code-block-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px;
+        background: #1e293b;
+        color: #94a3b8;
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+
+      .copy-code-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #e2e8f0;
+        border-radius: 5px;
+        padding: 2px 8px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: var(--font-sans);
+      }
+
+      .copy-code-btn:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .code-block-wrap pre {
+        margin: 0;
+        padding: 14px 16px;
+        overflow-x: auto;
+        color: var(--code-fg);
+        font-family: var(--font-mono);
+        font-size: 12.75px;
+        line-height: 1.55;
+      }
+
+      .code-block-wrap pre code {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: inherit;
+        font-size: inherit;
+      }
+
+      .md blockquote {
+        margin: 14px 0;
+        padding: 11px 16px;
+        border-left: 4px solid var(--primary);
+        background: var(--primary-soft);
+        border-radius: 0 7px 7px 0;
+        color: #1e3a8a;
+      }
+
+      .md blockquote.warn {
+        border-left-color: var(--warning);
+        background: var(--warning-soft);
+        color: #78350f;
+      }
+
+      .md blockquote p:last-child {
+        margin-bottom: 0;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        margin: 14px 0 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+
+      .md table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+
+      .md th {
+        text-align: left;
+        background: var(--surface-muted);
+        font-weight: 650;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .md td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      .md tr:last-child td {
+        border-bottom: 0;
+      }
+
+      /* Architecture Diagrams */
+      .diagram-card {
+        margin: 16px 0 20px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: #fcfdff;
+        overflow: hidden;
+      }
+
+      .diagram-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 14px;
+        background: var(--surface-muted);
+        border-bottom: 1px solid var(--border);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .diagram-body {
+        padding: 16px;
+        overflow-x: auto;
+      }
+
+      .diagram-body svg {
+        display: block;
+        margin: 0 auto;
+        max-width: 100%;
+        height: auto;
+      }
+
+      /* Screenshots Gallery */
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .shot-card {
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        overflow: hidden;
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        transition: box-shadow 0.15s ease, transform 0.15s ease;
+      }
+
+      .shot-card:hover {
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        transform: translateY(-1px);
+      }
+
+      .shot-thumb {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        object-position: top center;
+        background: var(--surface-muted);
+        cursor: zoom-in;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .shot-meta {
+        padding: 12px 14px;
+      }
+
+      .shot-title {
+        font-weight: 650;
+        font-size: 14px;
+        margin-bottom: 3px;
+      }
+
+      .shot-caption {
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      /* OpenAPI Explorer */
+      .openapi-tabs {
+        display: flex;
+        gap: 8px;
+        margin: 14px 0 18px;
+      }
+
+      .tag-section {
+        margin-bottom: 20px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        overflow: hidden;
+      }
+
+      .tag-header {
+        background: var(--surface-muted);
+        padding: 9px 14px;
+        font-weight: 650;
+        font-size: 13.5px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .endpoint-row {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+
+      .endpoint-row:last-child {
+        border-bottom: 0;
+      }
+
+      .http-method {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 5px;
+        min-width: 58px;
+        text-align: center;
+      }
+
+      .method-get {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+
+      .method-post {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .method-patch {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .endpoint-path {
+        font-family: var(--font-mono);
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .endpoint-summary {
+        color: var(--text-muted);
+        font-size: 12.5px;
+      }
+
+      /* Search Results View */
+      .search-hit {
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+
+      .search-hit:hover {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+
+      .search-hit-title {
+        font-weight: 650;
+        font-size: 14px;
+        color: var(--primary);
+      }
+
+      .search-hit-path {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .search-hit-snippet {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      mark {
+        background: #fef08a;
+        color: #0f172a;
+        padding: 0 2px;
+        border-radius: 3px;
+      }
+
+      /* Lightbox */
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 60;
+        padding: 24px;
+      }
+
+      .lightbox.open {
+        display: flex;
+      }
+
+      .lightbox-inner {
+        max-width: 1200px;
+        width: 100%;
+        background: var(--surface);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+
+      .lightbox-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-muted);
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .lightbox-img-wrap {
+        background: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-height: 78vh;
+        overflow: auto;
+      }
+
+      .lightbox-img-wrap img {
+        max-width: 100%;
+        max-height: 78vh;
+        display: block;
+      }
+
+      @media (max-width: 920px) {
+        .sidebar {
+          position: fixed;
+          left: -300px;
+          z-index: 40;
+          transition: left 0.2s ease;
+        }
+        .sidebar.open {
+          left: 0;
+        }
+        .menu-toggle {
+          display: inline-flex;
+        }
+        .content-wrap {
+          padding: 0 14px;
+        }
+        .doc-card {
+          padding: 20px 18px;
+        }
+        .gallery-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">PY</div>
+          <div>
+            <div class="brand-title">ProtectYou Claims</div>
+            <div class="brand-sub">Local Documentation Hub</div>
+          </div>
+        </div>
+
+        <div class="sidebar-search">
+          <input
+            id="docSearch"
+            type="search"
+            placeholder="Search all docs, ADRs, API..."
+            aria-label="Search documentation"
+          />
+        </div>
+
+        <nav class="nav-groups" id="navGroups"></nav>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="menu-toggle" id="menuToggle" type="button">Menu</button>
+            <span class="breadcrumb-path" id="activePath">README.md</span>
+          </div>
+          <div class="topbar-actions">
+            <a class="btn" href="http://localhost:5173" target="_blank" rel="noopener">Open App (:5173)</a>
+            <a class="btn" href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noopener">Swagger UI (:8080)</a>
+            <button class="btn" id="toggleSourceBtn" type="button">View Raw Source</button>
+          </div>
+        </header>
+
+        <main class="content-wrap">
+          <article class="doc-card md" id="docContent"></article>
+        </main>
+      </div>
+    </div>
+
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+      <div class="lightbox-inner">
+        <div class="lightbox-bar">
+          <span id="lightboxTitle">Screenshot</span>
+          <div style="display: flex; gap: 8px">
+            <button class="btn" id="lightboxPrev" type="button">Prev</button>
+            <button class="btn" id="lightboxNext" type="button">Next</button>
+            <button class="btn btn-primary" id="lightboxClose" type="button">Close</button>
+          </div>
+        </div>
+        <div class="lightbox-img-wrap">
+          <img id="lightboxImg" src="./screenshots/01-empty-bootstrap.png" alt="ProtectYou Claims Workbench screenshot preview" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Offline-safe bundle so opening docs/index.html directly via file:// in Chrome works with zero CORS issues -->
+    <script src="./docs-bundle.js"></script>
+    <script>
+      (function () {
+        const NAV_STRUCTURE = [
+          {
+            group: 'Start Here',
+            items: [
+              { id: 'README.md', label: 'Overview & Local Run Guide', badge: 'ROOT' },
+              { id: 'docs/WALKTHROUGH_NOTES.md', label: 'Walkthrough & Demo Script', badge: 'DEMO' },
+              { id: '__screenshots__', label: 'Live App Screenshots', badge: '6' },
+            ],
+          },
+          {
+            group: 'Engineering & Contract',
+            items: [
+              { id: 'docs/ARCHITECTURE.md', label: 'Architecture & Diagrams', badge: 'SVG' },
+              { id: 'docs/contracts/openapi.yaml', label: 'OpenAPI 3.0.3 Contract', badge: 'API' },
+              { id: 'docs/TECH_STACK_AND_LIBRARIES.md', label: 'Tech Stack & Libraries' },
+              { id: 'docs/ROADMAP.md', label: 'Roadmap & Known Gaps' },
+            ],
+          },
+          {
+            group: 'Governance & Journal',
+            items: [
+              { id: 'docs/AI_WORKING_JOURNAL.md', label: 'AI Working Journal', badge: '12' },
+              { id: 'AGENTS.md', label: 'Agent & Dev Guide', badge: 'RULES' },
+            ],
+          },
+          {
+            group: 'Architecture Decisions',
+            items: [
+              { id: 'docs/adr/ADR-001-modular-monolith-and-openapi-contract.md', label: 'ADR-001 Modular Monolith' },
+              { id: 'docs/adr/ADR-002-java25-spring-boot4-and-postgres.md', label: 'ADR-002 Java 25 & Postgres 19' },
+              { id: 'docs/adr/ADR-003-vite-react-typescript-workbench.md', label: 'ADR-003 Frontend & RTK Query' },
+              { id: 'docs/adr/ADR-004-sync-vs-async-and-failure-resilience.md', label: 'ADR-004 Sync/Async Resilience' },
+              { id: 'docs/adr/ADR-005-spring-security-jwt-rbac-and-bootstrap.md', label: 'ADR-005 JWT RBAC & Bootstrap' },
+            ],
+          },
+        ];
+
+        const SCREENSHOTS = [
+          {
+            src: './screenshots/01-empty-bootstrap.png',
+            title: '1. Empty-First Database Onboarding',
+            caption: 'Fresh PostgreSQL 19 deployment starts cleanly empty with zero leaked demo rows or accounts.',
+          },
+          {
+            src: './screenshots/02-admin-credentials.png',
+            title: '2. Demo Data Seed & Admin Credentials Card',
+            caption: 'One-click transactional SQL seed creates 14 claims, 1 Admin, and 2 Adjusters and displays one-time BCrypt credentials.',
+          },
+          {
+            src: './screenshots/03-admin-workbench.png',
+            title: '3. Admin Claims Workbench & FilterBar',
+            caption: 'Cross-market queue (6 markets), USD-normalized KPIs, FilterBar adjuster selector, and liability exposure guardrail.',
+          },
+          {
+            src: './screenshots/04-admin-adjusters.png',
+            title: '4. Admin Adjusters & Reviewer Access',
+            caption: 'Inspect Marcus Vance & Sarah Chen caseloads, issue copyable reviewer credentials, or log in directly as an adjuster.',
+          },
+          {
+            src: './screenshots/05-adjuster-panel.png',
+            title: '5. Scoped Adjuster Panel (Impersonated)',
+            caption: 'Strictly scoped to Sarah Chen (7 claims), single-row Return to Admin banner, and hidden Admin controls.',
+          },
+          {
+            src: './screenshots/06-profile-dialog.png',
+            title: '6. User Profile & Access Scope Dialog',
+            caption: 'Displays role badge, impersonation notice, assigned markets, personal/global caseload metrics, and password rotation.',
+          },
+        ];
+
+        const ALL_DOC_ITEMS = NAV_STRUCTURE.flatMap((g) => g.items);
+        const BUNDLE = (window.__DOCS_BUNDLE__ && window.__DOCS_BUNDLE__.files) || {};
+
+        let activeDocId = 'README.md';
+        let showRaw = false;
+        let openApiMode = 'explorer';
+        let currentLightboxIndex = 0;
+
+        const sidebarEl = document.getElementById('sidebar');
+        const navGroupsEl = document.getElementById('navGroups');
+        const docContentEl = document.getElementById('docContent');
+        const activePathEl = document.getElementById('activePath');
+        const toggleSourceBtn = document.getElementById('toggleSourceBtn');
+        const searchInput = document.getElementById('docSearch');
+        const menuToggle = document.getElementById('menuToggle');
+        const lightboxEl = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxTitle = document.getElementById('lightboxTitle');
+
+        function escapeHtml(str) {
+          return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function resolveDocTarget(href, currentDoc) {
+          if (!href || /^https?:\/\//i.test(href) || href.startsWith('#')) {
+            return null;
+          }
+          const cleanHref = href.split('#')[0];
+          const baseParts = currentDoc.includes('/') ? currentDoc.split('/').slice(0, -1) : [];
+          const segments = [...baseParts, ...cleanHref.split('/')];
+          const normalized = [];
+          for (const seg of segments) {
+            if (!seg || seg === '.') continue;
+            if (seg === '..') normalized.pop();
+            else normalized.push(seg);
+          }
+          const candidate = normalized.join('/');
+          if (BUNDLE[candidate]) return candidate;
+          if (BUNDLE[cleanHref]) return cleanHref;
+          const bySuffix = Object.keys(BUNDLE).find((k) => k.endsWith('/' + cleanHref) || k === cleanHref);
+          return bySuffix || null;
+        }
+
+        function renderInline(text, currentDoc) {
+          let out = escapeHtml(text);
+          // Inline code first (protect content inside backticks)
+          const codeSpans = [];
+          out = out.replace(/`([^`]+)`/g, (_, code) => {
+            const idx = codeSpans.length;
+            codeSpans.push('<code>' + code + '</code>');
+            return '\u0000CODE' + idx + '\u0000';
+          });
+          // Markdown links [label](url)
+          out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+            const targetDoc = resolveDocTarget(url, currentDoc);
+            if (targetDoc) {
+              return `<a href="#doc=${encodeURIComponent(targetDoc)}" data-doc-link="${escapeHtml(targetDoc)}">${label}</a>`;
+            }
+            if (/\.png$/i.test(url)) {
+              const name = url.split('/').pop();
+              const shotIdx = SCREENSHOTS.findIndex((s) => s.src.endsWith(name));
+              if (shotIdx >= 0) {
+                return `<a href="#doc=__screenshots__" data-shot-idx="${shotIdx}">${label}</a>`;
+              }
+            }
+            const safeUrl = escapeHtml(url);
+            return `<a href="${safeUrl}" target="_blank" rel="noopener">${label}</a>`;
+          });
+          // Bold & Italic
+          out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          out = out.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+          // Restore inline code
+          out = out.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeSpans[Number(i)]);
+          return out;
+        }
+
+        function renderErSvg() {
+          return `
+            <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Domain Entity Relationship Diagram">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
+              <g font-family="system-ui, -apple-system, sans-serif" font-size="12">
+                <!-- MARKET -->
+                <rect x="20" y="25" width="150" height="58" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+                <text x="95" y="49" text-anchor="middle" font-weight="700" fill="#1e3a8a">MARKET</text>
+                <text x="95" y="68" text-anchor="middle" font-size="11" fill="#475569">UK · US · DE · SG · AU · JP</text>
+
+                <!-- POLICY -->
+                <rect x="240" y="25" width="160" height="58" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+                <text x="320" y="49" text-anchor="middle" font-weight="700" fill="#0f172a">POLICY</text>
+                <text x="320" y="68" text-anchor="middle" font-size="11" fill="#475569">coverageLimit · deductible</text>
+
+                <!-- CLAIMANT -->
+                <rect x="240" y="135" width="160" height="58" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+                <text x="320" y="159" text-anchor="middle" font-weight="700" fill="#0f172a">CLAIMANT</text>
+                <text x="320" y="178" text-anchor="middle" font-size="11" fill="#475569">fullName · email · phone</text>
+
+                <!-- REPAIRER -->
+                <rect x="240" y="245" width="160" height="58" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+                <text x="320" y="269" text-anchor="middle" font-weight="700" fill="#0f172a">REPAIRER</text>
+                <text x="320" y="288" text-anchor="middle" font-size="11" fill="#475569">market network partner</text>
+
+                <!-- CLAIM (hub) -->
+                <rect x="480" y="110" width="175" height="96" rx="10" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.8"/>
+                <text x="567" y="140" text-anchor="middle" font-weight="700" font-size="14" fill="#ffffff">CLAIM</text>
+                <text x="567" y="160" text-anchor="middle" font-size="11" fill="#dbeafe">status · @Version · slaDueAt</text>
+                <text x="567" y="178" text-anchor="middle" font-size="11" fill="#dbeafe">grossReserve · assignedAdjuster</text>
+                <text x="567" y="195" text-anchor="middle" font-size="10.5" fill="#bfdbfe">NUMERIC(14,2) precision</text>
+
+                <!-- APP_USER (RBAC) -->
+                <rect x="20" y="135" width="150" height="62" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+                <text x="95" y="159" text-anchor="middle" font-weight="700" fill="#166534">APP_USER (RBAC)</text>
+                <text x="95" y="178" text-anchor="middle" font-size="11" fill="#475569">ADMIN | ADJUSTER · BCrypt</text>
+
+                <!-- CHILD TABLES -->
+                <rect x="715" y="35" width="145" height="54" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
+                <text x="787" y="58" text-anchor="middle" font-weight="700" fill="#0f172a">CLAIM_EVENT</text>
+                <text x="787" y="75" text-anchor="middle" font-size="11" fill="#475569">Immutable audit trail</text>
+
+                <rect x="715" y="131" width="145" height="54" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
+                <text x="787" y="154" text-anchor="middle" font-weight="700" fill="#0f172a">CLAIM_DOCUMENT</text>
+                <text x="787" y="171" text-anchor="middle" font-size="11" fill="#475569">SCANNING -> VERIFIED</text>
+
+                <rect x="715" y="232" width="145" height="60" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.4"/>
+                <text x="787" y="256" text-anchor="middle" font-weight="700" fill="#92400e">REPAIRER_MESSAGE</text>
+                <text x="787" y="274" text-anchor="middle" font-size="11" fill="#78350f">Transactional Outbox</text>
+
+                <!-- Connectors -->
+                <line x1="170" y1="54" x2="236" y2="54" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <path d="M 400 54 L 440 54 L 440 132 L 476 132" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <line x1="400" y1="164" x2="476" y2="164" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <path d="M 400 274 L 440 274 L 440 186 L 476 186" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <path d="M 655 135 L 685 135 L 685 62 L 711 62" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <line x1="655" y1="158" x2="711" y2="158" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <path d="M 655 182 L 685 182 L 685 262 L 711 262" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <path d="M 400 282 L 711 282" fill="none" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.3" marker-end="url(#arrow)"/>
+              </g>
+            </svg>
+          `;
+        }
+
+        function renderStateSvg() {
+          return `
+            <svg viewBox="0 0 880 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Claim Lifecycle State Machine">
+              <defs>
+                <marker id="st-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+              </defs>
+              <g font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">
+                <rect x="16" y="88" width="112" height="40" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+                <text x="72" y="112" text-anchor="middle" fill="#1e3a8a">FNOL_RECEIVED</text>
+
+                <rect x="164" y="88" width="116" height="40" rx="8" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.5"/>
+                <text x="222" y="112" text-anchor="middle" fill="#ffffff">UNDER_REVIEW</text>
+
+                <rect x="150" y="18" width="144" height="36" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.4"/>
+                <text x="222" y="40" text-anchor="middle" fill="#92400e">AWAITING_DOCUMENTS</text>
+
+                <rect x="318" y="88" width="136" height="40" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+                <text x="386" y="112" text-anchor="middle" fill="#0f172a">REPAIR_AUTHORIZED</text>
+
+                <rect x="488" y="88" width="90" height="40" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+                <text x="533" y="112" text-anchor="middle" fill="#0f172a">IN_REPAIR</text>
+
+                <rect x="612" y="88" width="140" height="40" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+                <text x="682" y="112" text-anchor="middle" fill="#0f172a">SETTLEMENT_PENDING</text>
+
+                <rect x="780" y="46" width="84" height="38" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+                <text x="822" y="69" text-anchor="middle" fill="#166534">SETTLED</text>
+
+                <rect x="780" y="132" width="84" height="38" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+                <text x="822" y="155" text-anchor="middle" fill="#334155">CLOSED</text>
+
+                <rect x="172" y="188" width="100" height="36" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+                <text x="222" y="210" text-anchor="middle" fill="#991b1b">REJECTED</text>
+
+                <!-- Transitions -->
+                <line x1="128" y1="108" x2="160" y2="108" stroke="#334155" stroke-width="1.5" marker-end="url(#st-arrow)"/>
+                <path d="M 206 88 L 206 58" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#st-arrow)"/>
+                <path d="M 238 54 L 238 84" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#st-arrow)"/>
+                <line x1="280" y1="108" x2="314" y2="108" stroke="#334155" stroke-width="1.5" marker-end="url(#st-arrow)"/>
+                <line x1="454" y1="108" x2="484" y2="108" stroke="#334155" stroke-width="1.5" marker-end="url(#st-arrow)"/>
+                <line x1="578" y1="108" x2="608" y2="108" stroke="#334155" stroke-width="1.5" marker-end="url(#st-arrow)"/>
+                <path d="M 752 100 L 776 70" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#st-arrow)"/>
+                <line x1="822" y1="84" x2="822" y2="128" stroke="#334155" stroke-width="1.4" marker-end="url(#st-arrow)"/>
+                <line x1="222" y1="128" x2="222" y2="184" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#st-arrow)"/>
+                <path d="M 780 156 L 315 156 L 266 132" fill="none" stroke="#1d4ed8" stroke-dasharray="4 3" stroke-width="1.3" marker-end="url(#st-arrow)"/>
+                <text x="530" y="170" text-anchor="middle" font-size="10.5" fill="#1d4ed8" font-weight="500">Reopen (reason required)</text>
+              </g>
+            </svg>
+          `;
+        }
+
+        function renderMermaidCard(code) {
+          const isEr = code.includes('erDiagram');
+          const title = isEr ? 'Domain Entity Relationship Diagram (ER)' : 'Claim Lifecycle State Machine';
+          const svg = isEr ? renderErSvg() : renderStateSvg();
+          return `
+            <div class="diagram-card">
+              <div class="diagram-head">
+                <span>${title}</span>
+                <span>Offline Vector Diagram</span>
+              </div>
+              <div class="diagram-body">${svg}</div>
+            </div>
+          `;
+        }
+
+        function renderMarkdown(md, currentDoc) {
+          const lines = md.replace(/\r\n/g, '\n').split('\n');
+          const html = [];
+          let i = 0;
+
+          while (i < lines.length) {
+            const line = lines[i];
+
+            // Fenced code block
+            const fenceMatch = line.match(/^```(\w*)\s*$/);
+            if (fenceMatch) {
+              const lang = fenceMatch[1] || 'text';
+              const codeLines = [];
+              i++;
+              while (i < lines.length && !lines[i].match(/^```\s*$/)) {
+                codeLines.push(lines[i]);
+                i++;
+              }
+              i++; // skip closing fence
+              const codeBody = codeLines.join('\n');
+              if (lang.toLowerCase() === 'mermaid' && (codeBody.includes('erDiagram') || codeBody.includes('stateDiagram'))) {
+                html.push(renderMermaidCard(codeBody));
+              } else {
+                const blockId = 'code-' + Math.random().toString(36).slice(2, 9);
+                html.push(`
+                  <div class="code-block-wrap">
+                    <div class="code-block-head">
+                      <span>${escapeHtml(lang)}</span>
+                      <button class="copy-code-btn" type="button" data-copy-target="${blockId}">Copy</button>
+                    </div>
+                    <pre><code id="${blockId}">${escapeHtml(codeBody)}</code></pre>
+                  </div>
+                `);
+              }
+              continue;
+            }
+
+            // Blank line
+            if (!line.trim()) {
+              i++;
+              continue;
+            }
+
+            // Horizontal rule
+            if (/^---+\s*$/.test(line.trim())) {
+              html.push('<hr />');
+              i++;
+              continue;
+            }
+
+            // Heading
+            const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+            if (hMatch) {
+              const level = hMatch[1].length;
+              html.push(`<h${level}>${renderInline(hMatch[2].trim(), currentDoc)}</h${level}>`);
+              i++;
+              continue;
+            }
+
+            // Blockquote
+            if (line.trim().startsWith('>')) {
+              const bqLines = [];
+              while (i < lines.length && lines[i].trim().startsWith('>')) {
+                bqLines.push(lines[i].replace(/^\s*>\s?/, ''));
+                i++;
+              }
+              const joined = bqLines.join(' ');
+              const isWarn = /important|warning|caution|note/i.test(joined);
+              html.push(`<blockquote class="${isWarn ? 'warn' : ''}"><p>${renderInline(joined, currentDoc)}</p></blockquote>`);
+              continue;
+            }
+
+            // Table
+            if (line.includes('|') && i + 1 < lines.length && /^\s*\|?\s*[-:]+/.test(lines[i + 1])) {
+              const headerCells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+              i += 2; // skip header & divider
+              const rows = [];
+              while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+                const cells = lines[i].trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+                rows.push(cells);
+                i++;
+              }
+              html.push('<div class="table-wrap"><table><thead><tr>');
+              for (const h of headerCells) {
+                html.push(`<th>${renderInline(h, currentDoc)}</th>`);
+              }
+              html.push('</tr></thead><tbody>');
+              for (const r of rows) {
+                html.push('<tr>');
+                for (let c = 0; c < headerCells.length; c++) {
+                  html.push(`<td>${renderInline(r[c] || '', currentDoc)}</td>`);
+                }
+                html.push('</tr>');
+              }
+              html.push('</tbody></table></div>');
+              continue;
+            }
+
+            // Lists (unordered & ordered)
+            if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+              const isOrdered = /^\s*\d+\.\s+/.test(line);
+              const tag = isOrdered ? 'ol' : 'ul';
+              html.push(`<${tag}>`);
+              while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
+                const rawItem = lines[i].replace(/^\s*([-*]|\d+\.)\s+/, '');
+                const taskMatch = rawItem.match(/^\[(x|X| )\]\s+(.+)$/);
+                if (taskMatch) {
+                  const checked = taskMatch[1].toLowerCase() === 'x';
+                  html.push(
+                    `<li class="task-item"><span class="task-box ${checked ? 'checked' : 'unchecked'}">${checked ? '✓' : ''}</span><span>${renderInline(taskMatch[2], currentDoc)}</span></li>`,
+                  );
+                } else {
+                  html.push(`<li>${renderInline(rawItem, currentDoc)}</li>`);
+                }
+                i++;
+              }
+              html.push(`</${tag}>`);
+              continue;
+            }
+
+            // Paragraph
+            const pLines = [];
+            while (
+              i < lines.length &&
+              lines[i].trim() !== '' &&
+              !/^#{1,4}\s+/.test(lines[i]) &&
+              !/^```/.test(lines[i]) &&
+              !/^---+\s*$/.test(lines[i].trim()) &&
+              !lines[i].trim().startsWith('>') &&
+              !/^\s*([-*]|\d+\.)\s+/.test(lines[i])
+            ) {
+              pLines.push(lines[i].trim());
+              i++;
+            }
+            html.push(`<p>${renderInline(pLines.join(' '), currentDoc)}</p>`);
+          }
+
+          return html.join('\n');
+        }
+
+        function parseOpenApiPaths(yamlText) {
+          const lines = yamlText.replace(/\r\n/g, '\n').split('\n');
+          const groups = {};
+          let inPaths = false;
+          let currentPath = null;
+          let currentMethod = null;
+          let currentTag = 'General';
+          let currentSummary = '';
+
+          function flushEndpoint() {
+            if (currentPath && currentMethod) {
+              if (!groups[currentTag]) groups[currentTag] = [];
+              groups[currentTag].push({
+                method: currentMethod.toUpperCase(),
+                path: currentPath,
+                summary: currentSummary || 'Endpoint operation',
+              });
+            }
+            currentMethod = null;
+            currentSummary = '';
+          }
+
+          for (const line of lines) {
+            if (/^paths:\s*$/.test(line)) {
+              inPaths = true;
+              continue;
+            }
+            if (inPaths && /^components:\s*$/.test(line)) {
+              flushEndpoint();
+              break;
+            }
+            if (!inPaths) continue;
+
+            const pathMatch = line.match(/^  (\/[^:]+):\s*$/);
+            if (pathMatch) {
+              flushEndpoint();
+              currentPath = pathMatch[1];
+              continue;
+            }
+            const methodMatch = line.match(/^    (get|post|patch|put|delete):\s*$/i);
+            if (methodMatch && currentPath) {
+              flushEndpoint();
+              currentMethod = methodMatch[1];
+              currentTag = 'General';
+              continue;
+            }
+            const tagMatch = line.match(/^      tags:\s*\[([^\]]+)\]/);
+            if (tagMatch && currentMethod) {
+              currentTag = tagMatch[1].split(',')[0].trim();
+              continue;
+            }
+            const sumMatch = line.match(/^      summary:\s*(.+)$/);
+            if (sumMatch && currentMethod) {
+              currentSummary = sumMatch[1].trim();
+            }
+          }
+          flushEndpoint();
+          return groups;
+        }
+
+        function renderOpenApiView(yamlText) {
+          const groups = parseOpenApiPaths(yamlText);
+          let html = `
+            <h1>OpenAPI 3.0.3 Contract</h1>
+            <p>Explicit REST API specification separating the React SPA (<code>frontend/</code>) from the Spring Boot 4 modular monolith (<code>backend/</code>), using RFC 7807 <code>ProblemDetail</code> errors and <code>@Version</code> optimistic locking.</p>
+            <div class="openapi-tabs">
+              <button type="button" class="btn ${openApiMode === 'explorer' ? 'btn-primary' : ''}" id="openApiExplorerBtn">Endpoint Explorer</button>
+              <button type="button" class="btn ${openApiMode === 'yaml' ? 'btn-primary' : ''}" id="openApiYamlBtn">Full YAML Contract</button>
+            </div>
+          `;
+
+          if (openApiMode === 'yaml') {
+            html += `
+              <div class="code-block-wrap">
+                <div class="code-block-head">
+                  <span>yaml · docs/contracts/openapi.yaml</span>
+                  <button class="copy-code-btn" type="button" data-copy-target="openapiYamlPre">Copy</button>
+                </div>
+                <pre><code id="openapiYamlPre">${escapeHtml(yamlText)}</code></pre>
+              </div>
+            `;
+            return html;
+          }
+
+          for (const [tag, endpoints] of Object.entries(groups)) {
+            html += `<div class="tag-section"><div class="tag-header">${escapeHtml(tag)} (${endpoints.length})</div>`;
+            for (const ep of endpoints) {
+              const cls =
+                ep.method === 'GET' ? 'method-get' : ep.method === 'POST' ? 'method-post' : 'method-patch';
+              html += `
+                <div class="endpoint-row">
+                  <span class="http-method ${cls}">${ep.method}</span>
+                  <span class="endpoint-path">${escapeHtml(ep.path)}</span>
+                  <span class="endpoint-summary">${escapeHtml(ep.summary)}</span>
+                </div>
+              `;
+            }
+            html += '</div>';
+          }
+          return html;
+        }
+
+        function renderScreenshotsGallery() {
+          const cards = SCREENSHOTS.map(
+            (shot, idx) => `
+            <div class="shot-card">
+              <img class="shot-thumb" src="${shot.src}" alt="${escapeHtml(shot.title)}" data-shot-idx="${idx}" loading="lazy" />
+              <div class="shot-meta">
+                <div class="shot-title">${escapeHtml(shot.title)}</div>
+                <div class="shot-caption">${escapeHtml(shot.caption)}</div>
+              </div>
+            </div>
+          `,
+          ).join('');
+
+          return `
+            <h1>Live Application Screenshots (Phase 9 Verified)</h1>
+            <p>Captured at <code>1440×900</code> against a freshly reset PostgreSQL 19 container (<code>npm run db:reset</code>) with Spring Boot 4.2.0 and Vite 8.4.4. Click any screenshot to inspect full-size.</p>
+            <div class="gallery-grid">${cards}</div>
+          `;
+        }
+
+        function renderNav() {
+          navGroupsEl.innerHTML = NAV_STRUCTURE.map((section) => {
+            const buttons = section.items
+              .map((item) => {
+                const isActive = item.id === activeDocId && !searchInput.value.trim();
+                const badgeHtml = item.badge ? `<span class="nav-badge">${escapeHtml(item.badge)}</span>` : '';
+                return `<button type="button" class="nav-item ${isActive ? 'active' : ''}" data-doc-id="${escapeHtml(item.id)}"><span>${escapeHtml(item.label)}</span>${badgeHtml}</button>`;
+              })
+              .join('');
+            return `<div class="nav-group-label">${escapeHtml(section.group)}</div>${buttons}`;
+          }).join('');
+        }
+
+        function renderSearchResults(query) {
+          const q = query.trim().toLowerCase();
+          const hits = [];
+          for (const item of ALL_DOC_ITEMS) {
+            if (item.id === '__screenshots__') {
+              const matchedShots = SCREENSHOTS.filter(
+                (s) => s.title.toLowerCase().includes(q) || s.caption.toLowerCase().includes(q),
+              );
+              if (matchedShots.length > 0) {
+                hits.push({
+                  id: item.id,
+                  label: item.label,
+                  snippet: matchedShots.map((s) => s.title).join(' · '),
+                });
+              }
+              continue;
+            }
+            const raw = BUNDLE[item.id] || '';
+            const idx = raw.toLowerCase().indexOf(q);
+            if (idx >= 0 || item.label.toLowerCase().includes(q)) {
+              const start = Math.max(0, idx - 60);
+              const snippet = idx >= 0 ? raw.slice(start, start + 180).replace(/\s+/g, ' ') : item.label;
+              hits.push({ id: item.id, label: item.label, snippet });
+            }
+          }
+
+          activePathEl.textContent = `Search: "${query.trim()}" (${hits.length} matches)`;
+          toggleSourceBtn.style.display = 'none';
+
+          if (hits.length === 0) {
+            docContentEl.innerHTML = `<h1>No matches found</h1><p>Try searching for <code>RBAC</code>, <code>409</code>, <code>db:reset</code>, <code>RTK Query</code>, or <code>Entry 10</code>.</p>`;
+            return;
+          }
+
+          const escapedRe = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          docContentEl.innerHTML =
+            `<h1>Search Results (${hits.length})</h1>` +
+            hits
+              .map((h) => {
+                const highlighted = escapeHtml(h.snippet).replace(escapedRe, (m) => `<mark>${m}</mark>`);
+                return `
+                  <div class="search-hit" data-doc-id="${escapeHtml(h.id)}">
+                    <div class="search-hit-title">${escapeHtml(h.label)}</div>
+                    <div class="search-hit-path">${escapeHtml(h.id)}</div>
+                    <div class="search-hit-snippet">${highlighted}...</div>
+                  </div>
+                `;
+              })
+              .join('');
+        }
+
+        function renderActiveDoc() {
+          if (searchInput.value.trim()) {
+            renderNav();
+            renderSearchResults(searchInput.value);
+            return;
+          }
+
+          renderNav();
+          activePathEl.textContent = activeDocId === '__screenshots__' ? 'docs/screenshots/*' : activeDocId;
+
+          if (activeDocId === '__screenshots__') {
+            toggleSourceBtn.style.display = 'none';
+            docContentEl.innerHTML = renderScreenshotsGallery();
+            return;
+          }
+
+          const raw = BUNDLE[activeDocId] || '# Document Not Found';
+          toggleSourceBtn.style.display = activeDocId === 'docs/contracts/openapi.yaml' ? 'none' : 'inline-flex';
+          toggleSourceBtn.textContent = showRaw ? 'Rendered View' : 'View Raw Source';
+
+          if (showRaw) {
+            docContentEl.innerHTML = `
+              <h1>${escapeHtml(activeDocId)}</h1>
+              <div class="code-block-wrap">
+                <div class="code-block-head">
+                  <span>raw source</span>
+                  <button class="copy-code-btn" type="button" data-copy-target="rawDocPre">Copy</button>
+                </div>
+                <pre><code id="rawDocPre">${escapeHtml(raw)}</code></pre>
+              </div>
+            `;
+            return;
+          }
+
+          if (activeDocId === 'docs/contracts/openapi.yaml') {
+            docContentEl.innerHTML = renderOpenApiView(raw);
+            return;
+          }
+
+          docContentEl.innerHTML = renderMarkdown(raw, activeDocId);
+        }
+
+        function selectDoc(docId) {
+          activeDocId = docId;
+          showRaw = false;
+          searchInput.value = '';
+          window.location.hash = 'doc=' + encodeURIComponent(docId);
+          sidebarEl.classList.remove('open');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          renderActiveDoc();
+        }
+
+        function openLightbox(index) {
+          currentLightboxIndex = (index + SCREENSHOTS.length) % SCREENSHOTS.length;
+          const shot = SCREENSHOTS[currentLightboxIndex];
+          lightboxTitle.textContent = shot.title + ' — ' + shot.caption;
+          lightboxImg.src = shot.src;
+          lightboxImg.alt = shot.title;
+          lightboxEl.classList.add('open');
+        }
+
+        function closeLightbox() {
+          lightboxEl.classList.remove('open');
+        }
+
+        // Event wiring
+        navGroupsEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-doc-id]');
+          if (btn) selectDoc(btn.getAttribute('data-doc-id'));
+        });
+
+        docContentEl.addEventListener('click', (e) => {
+          const docLink = e.target.closest('[data-doc-link]');
+          if (docLink) {
+            e.preventDefault();
+            selectDoc(docLink.getAttribute('data-doc-link'));
+            return;
+          }
+          const searchHit = e.target.closest('.search-hit[data-doc-id]');
+          if (searchHit) {
+            selectDoc(searchHit.getAttribute('data-doc-id'));
+            return;
+          }
+          const shotEl = e.target.closest('[data-shot-idx]');
+          if (shotEl) {
+            e.preventDefault();
+            openLightbox(Number(shotEl.getAttribute('data-shot-idx')));
+            return;
+          }
+          const copyBtn = e.target.closest('[data-copy-target]');
+          if (copyBtn) {
+            const target = document.getElementById(copyBtn.getAttribute('data-copy-target'));
+            if (target && navigator.clipboard) {
+              navigator.clipboard.writeText(target.textContent || '');
+              copyBtn.textContent = 'Copied';
+              setTimeout(() => {
+                copyBtn.textContent = 'Copy';
+              }, 1600);
+            }
+            return;
+          }
+          if (e.target.id === 'openApiExplorerBtn') {
+            openApiMode = 'explorer';
+            renderActiveDoc();
+          } else if (e.target.id === 'openApiYamlBtn') {
+            openApiMode = 'yaml';
+            renderActiveDoc();
+          }
+        });
+
+        toggleSourceBtn.addEventListener('click', () => {
+          showRaw = !showRaw;
+          renderActiveDoc();
+        });
+
+        searchInput.addEventListener('input', () => renderActiveDoc());
+        menuToggle.addEventListener('click', () => sidebarEl.classList.toggle('open'));
+
+        document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+        document.getElementById('lightboxPrev').addEventListener('click', () => openLightbox(currentLightboxIndex - 1));
+        document.getElementById('lightboxNext').addEventListener('click', () => openLightbox(currentLightboxIndex + 1));
+        lightboxEl.addEventListener('click', (e) => {
+          if (e.target === lightboxEl) closeLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (!lightboxEl.classList.contains('open')) return;
+          if (e.key === 'Escape') closeLightbox();
+          if (e.key === 'ArrowLeft') openLightbox(currentLightboxIndex - 1);
+          if (e.key === 'ArrowRight') openLightbox(currentLightboxIndex + 1);
+        });
+
+        window.addEventListener('hashchange', () => {
+          const match = window.location.hash.match(/^#doc=(.+)$/);
+          if (match) {
+            const decoded = decodeURIComponent(match[1]);
+            if (ALL_DOC_ITEMS.some((i) => i.id === decoded) && decoded !== activeDocId) {
+              activeDocId = decoded;
+              showRaw = false;
+              renderActiveDoc();
+            }
+          }
+        });
+
+        const initMatch = window.location.hash.match(/^#doc=(.+)$/);
+        if (initMatch) {
+          const decoded = decodeURIComponent(initMatch[1]);
+          if (ALL_DOC_ITEMS.some((i) => i.id === decoded)) {
+            activeDocId = decoded;
+          }
+        }
+        renderActiveDoc();
+      })();
+    </script>
+  </body>
+</html>

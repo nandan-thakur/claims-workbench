@@ -14,8 +14,8 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows (`29cc3b2`).
 - **Phase 7 ✅ — Cross-Platform Scripts, Empty-First Seed SQL & Spring Security RBAC**: Added `scripts/run-mvnw.mjs` & `scripts/dev-all.mjs`, moved demo seed into on-demand `db/seed/demo_seed.sql`, added stateless JWT auth (`ADMIN` & `ADJUSTER` roles), admin adjuster management/impersonation/credential reset, row-level claim RBAC, and `15/15` passing backend tests (`9696b50`).
 - **Phase 8 ✅ — Frontend Empty-First Bootstrap, Auth & Role-Aware Panels**: Built `BootstrapWelcomeScreen`, `LoginScreen`, `ProfileDialog` (with password rotation), `AdminAdjustersPanel` (view/create adjusters, share reviewer credentials, "Log In as Adjuster" impersonation), Admin adjuster filtering in `FilterBar`, JWT-authenticated Blob document downloads, and post-phase edge-case fixes (`9e238b9`, `31a92c9`, `92185cc`).
-- **Phase 9 ✅ — Live RBAC E2E Browser Verification & Fresh Screenshots**: Verified empty-first `db:reset` onboarding → `demo_seed.sql` → Admin Console & FilterBar adjuster filter → `ProfileDialog` global scope → `Adjusters & Access` credential sharing & Sarah Chen impersonation (`0` console errors, `0` HTTP `>= 400` errors after `resetApiState()` fix) → manual adjuster login, captured 6 screenshots in `docs/screenshots/`, and confirmed `15/15` backend tests + `13/13` Vitest tests + `0` `oxlint` errors + `vite build`.
-- **Phase 10 (Next)**: GitHub Pages `docs/index.html` portal, `WALKTHROUGH_NOTES.md`, and merge to `main`.
+- **Phase 9 ✅ — Live RBAC E2E Browser Verification & Fresh Screenshots**: Verified empty-first `db:reset` onboarding → `demo_seed.sql` → Admin Console & FilterBar adjuster filter → `ProfileDialog` global scope → `Adjusters & Access` credential sharing & Sarah Chen impersonation (`0` console errors, `0` HTTP `>= 400` errors after `resetApiState()` fix) → manual adjuster login, captured 6 screenshots in `docs/screenshots/`, and confirmed `15/15` backend tests + `13/13` Vitest tests + `0` `oxlint` errors + `vite build` (`173d085`).
+- **Phase 10 ✅ — Local Browser Documentation Portal, Walkthrough Notes & Hygiene**: Built offline-capable [`docs/index.html`](docs/index.html) (`docs/docs-bundle.js` via `npm run docs:bundle`) + [`docs/WALKTHROUGH_NOTES.md`](docs/WALKTHROUGH_NOTES.md) so the full repository documentation, screenshots, SVG architecture diagrams, OpenAPI explorer, ADRs, and AI Working Journal can be opened directly in Chrome via `file://` without a server; removed unused `create-vite` template `frontend/README.md` for workspace consistency.
 
 ---
 
@@ -41,7 +41,7 @@ claims-workbench/
 ├── package.json                 # Root npm workspace & orchestration scripts
 ├── docker-compose.yml           # PostgreSQL 19 Alpine container (/var/lib/postgresql) & volume
 ├── .env.example                 # Local environment configuration template
-├── scripts/                     # Cross-platform Node runners (`run-mvnw.mjs`, `dev-all.mjs`)
+├── scripts/                     # Cross-platform Node runners (`run-mvnw.mjs`, `dev-all.mjs`, `build-docs-bundle.mjs`)
 ├── backend/                     # Java 25 + Spring Boot 4.2.0 modular monolith (Phases 2–3, 7 ✅)
 │   ├── mvnw / mvnw.cmd
 │   ├── pom.xml
@@ -64,8 +64,11 @@ claims-workbench/
 │       ├── store/               # Redux store, authSlice, workbenchSlice, claimsApi (RTK Query)
 │       ├── types/               # OpenAPI-aligned TypeScript types
 │       ├── utils/               # Multi-currency, date & SLA formatters
-│       └── __tests__/           # Vitest unit & component tests (11 tests)
+│       └── __tests__/           # Vitest unit & component tests (13 tests)
 └── docs/
+    ├── index.html               # Local browser documentation portal (open directly in Chrome via file://)
+    ├── docs-bundle.js           # Offline doc bundle generated via `npm run docs:bundle`
+    ├── WALKTHROUGH_NOTES.md     # 15-20m demo script & panel Q&A guide
     ├── ARCHITECTURE.md          # Domain model, sync/async flows & failure handling
     ├── AI_WORKING_JOURNAL.md    # Mandatory log of AI proposals vs developer overrides
     ├── ROADMAP.md               # Prioritized backlog, phase progress & known gaps
@@ -188,6 +191,15 @@ npm run backend:build
 npm run frontend:lint
 npm run frontend:test
 npm run frontend:build
+npm run docs:bundle
+```
+
+### 7. Browse Complete Documentation Offline in Chrome
+
+Open [`docs/index.html`](docs/index.html) directly in Chrome (via `file://` — zero server or GitHub Pages setup required) to browse all documentation, SVG architecture diagrams, interactive `OpenAPI 3.0.3` endpoints, ADRs, `AI_WORKING_JOURNAL.md`, `AGENTS.md`, and the 6 live application screenshots side by side. If any Markdown/OpenAPI file changes, refresh the offline bundle with:
+
+```bash
+npm run docs:bundle
 ```
 
 ---
@@ -201,6 +213,8 @@ npm run frontend:build
 
 ## Documentation Index
 
+- **Local Documentation Portal (Open in Chrome)**: [`docs/index.html`](docs/index.html)
+- **Walkthrough & Demo Script**: [`docs/WALKTHROUGH_NOTES.md`](docs/WALKTHROUGH_NOTES.md)
 - **Agent & Phase-Gate Instructions**: [`AGENTS.md`](AGENTS.md)
 - **Architecture & Failure Modes**: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **API Contract (OpenAPI 3.0.3)**: [`docs/contracts/openapi.yaml`](docs/contracts/openapi.yaml)
