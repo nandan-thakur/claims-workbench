@@ -13,7 +13,7 @@ export interface WorkbenchUiState {
 
 const initialState: WorkbenchUiState = {
   activeAdjuster: 'ALL',
-  selectedClaimId: 1,
+  selectedClaimId: null,
   marketFilter: 'ALL',
   lobFilter: 'ALL',
   statusFilter: 'ALL',

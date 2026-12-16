@@ -95,9 +95,17 @@ public class WorkbenchSummaryService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        long pendingRepairerCount = filterByAdjuster
-                ? messageRepository.countClaimsWithPendingOrFailedMessagesForAdjuster(adjuster.trim())
-                : messageRepository.countClaimsWithPendingOrFailedMessages();
+        long pendingRepairerCount;
+        if (filterByAdjuster && marketCode != null) {
+            pendingRepairerCount = messageRepository.countClaimsWithPendingOrFailedMessagesForAdjusterAndMarket(
+                    adjuster.trim(), marketCode);
+        } else if (filterByAdjuster) {
+            pendingRepairerCount = messageRepository.countClaimsWithPendingOrFailedMessagesForAdjuster(adjuster.trim());
+        } else if (marketCode != null) {
+            pendingRepairerCount = messageRepository.countClaimsWithPendingOrFailedMessagesForMarket(marketCode);
+        } else {
+            pendingRepairerCount = messageRepository.countClaimsWithPendingOrFailedMessages();
+        }
 
         return new WorkbenchSummaryDto(
                 matchingOpenClaims.size(),

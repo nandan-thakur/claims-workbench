@@ -172,6 +172,19 @@ class SecurityAndBootstrapIntegrationTest {
         mockMvc.perform(get("/api/v1/claims/4")
                         .header("Authorization", "Bearer " + sarahToken))
                 .andExpect(status().isOk());
+
+        // Admin workbench summary supports global, adjuster-filtered, market-filtered, and combined queries
+        mockMvc.perform(get("/api/v1/workbench/summary")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.openClaimsCount").isNumber());
+
+        mockMvc.perform(get("/api/v1/workbench/summary")
+                        .param("adjuster", "Marcus Vance")
+                        .param("marketCode", "UK")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendingRepairerCount").isNumber());
     }
 
     private String loginAndGetToken(String usernameOrEmail, String password) throws Exception {

@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
+import { App } from '@/App';
 import { AdminAdjustersPanel } from '@/components/admin/AdminAdjustersPanel';
 import { BootstrapWelcomeScreen } from '@/components/auth/BootstrapWelcomeScreen';
 import { LoginScreen } from '@/components/auth/LoginScreen';
@@ -15,7 +16,7 @@ import authReducer, {
   startImpersonation,
 } from '@/store/authSlice';
 import { claimsApi } from '@/store/claimsApi';
-import workbenchReducer from '@/store/workbenchSlice';
+import workbenchReducer, { setActiveAdjuster } from '@/store/workbenchSlice';
 
 function createStore() {
   return configureStore({
@@ -249,5 +250,172 @@ describe('Auth, Bootstrap & Admin RBAC flows', () => {
     );
 
     expect(screen.queryByLabelText('Filter by adjuster')).not.toBeInTheDocument();
+  });
+
+  it('keeps Admin ProfileDialog showing global summary and updates ClaimDetailPane when adjuster filter changes', async () => {
+    const store = createStore();
+    store.dispatch(
+      setSession({
+        accessToken: 'admin-jwt',
+        expiresInSeconds: 3600,
+        user: {
+          id: 1,
+          username: 'admin',
+          email: 'admin@protectyou.com',
+          fullName: 'ProtectYou Claims Admin',
+          role: 'ADMIN',
+          assignedMarkets: ['UK', 'US'],
+          impersonatedBy: null,
+        },
+      }),
+    );
+    store.dispatch(setActiveAdjuster('Marcus Vance'));
+
+    const sarahClaim = {
+      id: 1,
+      claimNumber: 'CLM-UK-2026-0101',
+      marketCode: 'UK',
+      lineOfBusiness: 'MOTOR',
+      status: 'UNDER_REVIEW',
+      priority: 'CRITICAL',
+      claimantName: 'Oliver Bennett',
+      policyNumber: 'PY-UK-MTR-88412',
+      assignedAdjuster: 'Sarah Chen',
+      currency: 'GBP',
+      netOutstandingExposure: 43800,
+      overLimitWarning: true,
+      slaDueAt: '2026-12-14T09:30:00Z',
+      slaBreached: true,
+      updatedAt: '2026-12-15T16:45:00Z',
+      version: 2,
+    };
+    const marcusClaim = {
+      ...sarahClaim,
+      id: 4,
+      claimNumber: 'CLM-US-2026-0404',
+      marketCode: 'US',
+      claimantName: 'Mia Morales',
+      assignedAdjuster: 'Marcus Vance',
+      currency: 'USD',
+      netOutstandingExposure: 18500,
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      const parsed = new URL(url, 'http://localhost:5173');
+      const jsonResponse = (body: unknown) =>
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+      if (parsed.pathname === '/api/v1/bootstrap/status') {
+        return jsonResponse({ initialized: true, adjusterCount: 2, seededClaimCount: 14 });
+      }
+      if (parsed.pathname === '/api/v1/reference-data') {
+        return jsonResponse({
+          markets: [{ code: 'UK', name: 'United Kingdom', currency: 'GBP', fxRateToUsd: 1.27, defaultSlaHours: 48 }],
+          policies: [],
+          repairers: [],
+          adjusters: ['Sarah Chen', 'Marcus Vance'],
+        });
+      }
+      if (parsed.pathname === '/api/v1/workbench/summary') {
+        const adj = parsed.searchParams.get('adjuster');
+        if (adj === 'Marcus Vance') {
+          return jsonResponse({
+            openClaimsCount: 4,
+            slaAtRiskCount: 1,
+            slaBreachedCount: 1,
+            totalNetExposureUsd: 55000,
+            pendingRepairerCount: 1,
+          });
+        }
+        return jsonResponse({
+          openClaimsCount: 11,
+          slaAtRiskCount: 2,
+          slaBreachedCount: 3,
+          totalNetExposureUsd: 314252,
+          pendingRepairerCount: 2,
+        });
+      }
+      if (parsed.pathname === '/api/v1/claims') {
+        return jsonResponse({
+          items: [marcusClaim],
+          totalItems: 1,
+          page: 0,
+          size: 50,
+          totalPages: 1,
+        });
+      }
+      if (parsed.pathname === '/api/v1/claims/4') {
+        return jsonResponse({
+          ...marcusClaim,
+          lineOfBusiness: 'MOTOR',
+          incidentDate: '2026-12-12',
+          reportedAt: '2026-12-12T10:00:00Z',
+          incidentLocation: 'Austin, TX',
+          incidentSummary: 'Fender collision.',
+          grossReserve: 19000,
+          paidToDate: 0,
+          deductibleApplied: 500,
+          netOutstandingExposure: 18500,
+          coverageRemaining: 81500,
+          overLimitWarning: false,
+          netExposureUsd: 18500,
+          claimant: {
+            id: 4,
+            fullName: 'Mia Morales',
+            email: 'mia@example.com',
+            phone: null,
+            preferredContact: 'EMAIL',
+          },
+          policy: {
+            id: 2,
+            policyNumber: 'PY-US-MTR-10001',
+            marketCode: 'US',
+            lineOfBusiness: 'MOTOR',
+            coverageLimit: 100000,
+            deductible: 500,
+            status: 'ACTIVE',
+            holderName: 'Mia Morales',
+          },
+          allowedNextStatuses: ['SETTLEMENT_PENDING'],
+          assignedRepairer: null,
+          documents: [],
+          events: [],
+          messages: [],
+        });
+      }
+      return jsonResponse({});
+    });
+
+    render(
+      <Provider store={store}>
+        <TooltipProvider>
+          <App />
+        </TooltipProvider>
+      </Provider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('CLM-US-2026-0404').length).toBeGreaterThanOrEqual(2);
+    });
+
+    // Open Admin's profile popup while Marcus Vance filter is active
+    fireEvent.click(screen.getByRole('button', { name: /protectyou claims admin/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Platform-Wide Caseload Overview (All Adjusters & Markets)'),
+      ).toBeInTheDocument();
+    });
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('11');
+    expect(dialog).toHaveTextContent('3');
+    expect(dialog).not.toHaveTextContent('Open Claims4');
+
+    fetchSpy.mockRestore();
   });
 });

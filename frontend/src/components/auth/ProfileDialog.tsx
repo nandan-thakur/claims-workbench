@@ -70,8 +70,16 @@ export function ProfileDialog({ open, onOpenChange, user, summary }: ProfileDial
     }
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      reset();
+      setShowPasswordForm(false);
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>User Profile &amp; Access Scope</DialogTitle>
@@ -121,23 +129,30 @@ export function ProfileDialog({ open, onOpenChange, user, summary }: ProfileDial
           </div>
 
           {summary && (
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-md border p-2.5">
-                <div className="text-[11px] text-muted-foreground">Open Claims</div>
-                <div className="font-mono text-base font-semibold tabular-nums">
-                  {summary.openClaimsCount}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {user.role === 'ADMIN'
+                  ? 'Platform-Wide Caseload Overview (All Adjusters & Markets)'
+                  : 'My Caseload Overview (All Assigned Markets)'}
+              </span>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-md border p-2.5">
+                  <div className="text-[11px] text-muted-foreground">Open Claims</div>
+                  <div className="font-mono text-base font-semibold tabular-nums">
+                    {summary.openClaimsCount}
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-md border p-2.5">
-                <div className="text-[11px] text-muted-foreground">SLA Breached</div>
-                <div className="font-mono text-base font-semibold tabular-nums text-destructive">
-                  {summary.slaBreachedCount}
+                <div className="rounded-md border p-2.5">
+                  <div className="text-[11px] text-muted-foreground">SLA Breached</div>
+                  <div className="font-mono text-base font-semibold tabular-nums text-destructive">
+                    {summary.slaBreachedCount}
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-md border p-2.5">
-                <div className="text-[11px] text-muted-foreground">Net Exposure</div>
-                <div className="font-mono text-sm font-semibold tabular-nums">
-                  {formatCurrency(summary.totalNetExposureUsd, 'USD')}
+                <div className="rounded-md border p-2.5">
+                  <div className="text-[11px] text-muted-foreground">Net Exposure</div>
+                  <div className="font-mono text-sm font-semibold tabular-nums">
+                    {formatCurrency(summary.totalNetExposureUsd, 'USD')}
+                  </div>
                 </div>
               </div>
             </div>

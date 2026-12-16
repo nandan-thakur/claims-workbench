@@ -64,6 +64,14 @@ export function App() {
     { skip: !isAuthenticated },
   );
 
+  const { data: profileSummary } = useGetWorkbenchSummaryQuery(
+    {
+      adjuster: isAdmin ? 'ALL' : user?.fullName,
+      marketCode: 'ALL',
+    },
+    { skip: !isAuthenticated },
+  );
+
   const {
     data: queuePage,
     isLoading: queueLoading,
@@ -109,16 +117,18 @@ export function App() {
   }, [isAuthenticated, hasPendingAsync, selectedClaimId, refetchClaim]);
 
   useEffect(() => {
-    if (!isAuthenticated || queueFetching) return;
-    const items = queuePage?.items ?? [];
-    if (items.length === 0) return;
-    if (
-      selectedClaimId === null ||
-      (!items.some((i) => i.id === selectedClaimId) && claimDetail?.id !== selectedClaimId)
-    ) {
+    if (!isAuthenticated || queueFetching || !queuePage) return;
+    const items = queuePage.items;
+    if (items.length === 0) {
+      if (selectedClaimId !== null) {
+        dispatch(setSelectedClaimId(null));
+      }
+      return;
+    }
+    if (selectedClaimId === null || !items.some((i) => i.id === selectedClaimId)) {
       dispatch(setSelectedClaimId(items[0].id));
     }
-  }, [isAuthenticated, queuePage, queueFetching, selectedClaimId, claimDetail?.id, dispatch]);
+  }, [isAuthenticated, queuePage, queueFetching, selectedClaimId, dispatch]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -133,7 +143,7 @@ export function App() {
   const handleReturnToAdmin = () => {
     dispatch(returnToAdmin());
     dispatch(setSelectedClaimId(null));
-    dispatch(setActiveAdjuster('ALL'));
+    dispatch(resetFilters());
     dispatch(claimsApi.util.invalidateTags(['Summary', 'Claims', 'Claim', 'ReferenceData', 'Adjusters']));
     setAdminView('adjusters');
     toast.success('Returned to Admin Console');
@@ -250,15 +260,28 @@ export function App() {
                 : activeAdjuster
               : user!.fullName
           }
-          onCreated={(id) => dispatch(setSelectedClaimId(id))}
+          onCreated={(claim) => {
+            const hiddenByFilter =
+              (isAdmin && activeAdjuster !== 'ALL' && claim.assignedAdjuster !== activeAdjuster) ||
+              (marketFilter !== 'ALL' && claim.marketCode !== marketFilter) ||
+              (lobFilter !== 'ALL' && claim.lineOfBusiness !== lobFilter) ||
+              (statusFilter !== 'ALL' && claim.status !== statusFilter) ||
+              slaAtRiskOnly ||
+              search.trim().length > 0;
+            if (hiddenByFilter) {
+              dispatch(resetFilters());
+            }
+            dispatch(setSelectedClaimId(claim.id));
+          }}
         />
       )}
 
       <ProfileDialog
+        key={user!.id}
         open={profileOpen}
         onOpenChange={setProfileOpen}
         user={user!}
-        summary={summary}
+        summary={profileSummary}
       />
     </div>
   );

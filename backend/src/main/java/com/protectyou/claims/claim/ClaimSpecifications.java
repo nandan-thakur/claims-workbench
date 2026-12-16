@@ -37,7 +37,7 @@ public final class ClaimSpecifications {
                 predicates.add(cb.equal(root.get("status"), status));
             }
             if (adjuster != null && !adjuster.isBlank() && !"ALL".equalsIgnoreCase(adjuster.trim())) {
-                predicates.add(cb.equal(root.get("assignedAdjuster"), adjuster.trim()));
+                predicates.add(cb.equal(cb.lower(root.get("assignedAdjuster")), adjuster.trim().toLowerCase()));
             }
             if (slaAtRiskOnly) {
                 Instant riskCutoff = now.plus(24, ChronoUnit.HOURS);

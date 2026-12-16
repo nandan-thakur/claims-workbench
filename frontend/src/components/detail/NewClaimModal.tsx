@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -25,7 +25,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { createClaimSchema, type CreateClaimFormValues } from '@/schemas/claimSchemas';
 import { extractProblemDetail, useCreateClaimMutation } from '@/store/claimsApi';
-import type { PolicySummaryDto } from '@/types/claims';
+import type { ClaimDetailDto, PolicySummaryDto } from '@/types/claims';
 
 interface NewClaimModalProps {
   open: boolean;
@@ -34,7 +34,7 @@ interface NewClaimModalProps {
   adjusters: string[];
   isAdmin: boolean;
   defaultAdjuster: string;
-  onCreated: (claimId: number) => void;
+  onCreated: (claim: ClaimDetailDto) => void;
 }
 
 export function NewClaimModal({
@@ -48,6 +48,9 @@ export function NewClaimModal({
 }: NewClaimModalProps) {
   const [defaultIncidentDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [createClaim, { isLoading }] = useCreateClaimMutation();
+
+  const effectiveDefaultAdjuster =
+    defaultAdjuster === 'ALL' ? (adjusters[0] ?? 'Sarah Chen') : defaultAdjuster;
 
   const {
     control,
@@ -67,9 +70,25 @@ export function NewClaimModal({
       incidentSummary: '',
       priority: 'MEDIUM',
       initialReserve: 2500,
-      assignedAdjuster: defaultAdjuster === 'ALL' ? 'Sarah Chen' : defaultAdjuster,
+      assignedAdjuster: effectiveDefaultAdjuster,
     },
   });
+
+  useEffect(() => {
+    if (!open) return;
+    reset({
+      policyId: policies[0]?.id ?? 1,
+      claimantName: '',
+      claimantEmail: '',
+      claimantPhone: '',
+      incidentDate: defaultIncidentDate,
+      incidentLocation: '',
+      incidentSummary: '',
+      priority: 'MEDIUM',
+      initialReserve: 2500,
+      assignedAdjuster: effectiveDefaultAdjuster,
+    });
+  }, [open, policies, defaultIncidentDate, effectiveDefaultAdjuster, reset]);
 
   const onSubmit = async (values: CreateClaimFormValues) => {
     try {
@@ -77,7 +96,7 @@ export function NewClaimModal({
       toast.success(`Registered ${created.claimNumber}`);
       reset();
       onOpenChange(false);
-      onCreated(created.id);
+      onCreated(created);
     } catch (err) {
       const problem = extractProblemDetail(err);
       toast.error(problem?.detail ?? 'Failed to register FNOL claim');

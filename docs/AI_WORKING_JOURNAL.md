@@ -173,5 +173,22 @@
 - **Outcome**:
   - `oxlint` (`0` errors, `0` custom warnings), `vitest --run` (`4` files, `12/12` passing including `AuthAndAdmin.test.tsx` & `store.test.ts`), and `tsc -b && vite build` (`1.29s`).
 
+---
+
+## Entry 10 — Post-Phase 8 Bug Fixes: Profile Scope Isolation, Detail Sync & Filter Edge Cases
+
+**Context**: Addressing a bug found during Admin filter review where opening the Admin `ProfileDialog` while filtering by an adjuster displayed the filtered adjuster's caseload metrics instead of all Admin caseloads, plus auditing and fixing related filter/RBAC/state edge cases.
+
+- **What AI Proposed**:
+  - Initially shared a single `useGetWorkbenchSummaryQuery` (`effectiveAdjusterFilter`, `marketFilter`) between `CaseloadKpiStrip` and `ProfileDialog`, initialized `selectedClaimId` to `1` in `workbenchSlice`, and skipped clearing/updating `selectedClaimId` when `claimDetail?.id === selectedClaimId` or when a filter returned 0 claims.
+
+- **Developer Direction, Challenge & Override**:
+  - **Caught Admin ProfileDialog Filtered-Scope Bug**: Developer observed that filtering the queue by an adjuster caused Admin's own Profile popup to show only that adjuster's pending/open claims instead of all claims across the platform. Decoupled `ProfileDialog` onto a dedicated `profileSummary` query (`adjuster: 'ALL', marketCode: 'ALL'` for `ADMIN`; `adjuster: user.fullName, marketCode: 'ALL'` for `ADJUSTER`) with an explicit caseload-scope label and clean password-form reset on close.
+  - **Fixed Filtered Detail Selection & Initial `403` Edge Cases**: Changed `workbenchSlice` initial `selectedClaimId` from `1` to `null` (avoiding spurious initial `403`s for non-Claim-1 adjusters), and fixed the `App.tsx` selection sync effect so switching filters immediately updates `ClaimDetailPane` to `items[0].id` (or clears to `null` on empty results).
+  - **Hardened Modal, Impersonation Return & Backend Summary Filters**: Synced `NewClaimModal` defaults on open and cleared conflicting active filters on create, reset queue filters inside `handleReturnToAdmin`, and updated backend `RepairerMessageRepository` + `WorkbenchSummaryService` + `ClaimSpecifications` so `pendingRepairerCount` filters by `marketCode` and adjuster matching is case-insensitive.
+
+- **Outcome**:
+  - `backend:test` (`15/15` passing, including `SecurityAndBootstrapIntegrationTest` combined `adjuster + marketCode` summary test), `oxlint` (`0` errors, `4` pre-existing `shadcn/ui` warnings), `vitest --run` (`4` files, `13/13` passing including `ProfileDialog` global-scope & detail-sync tests), and `tsc -b && vite build` (`1.02s`).
+
 
 
