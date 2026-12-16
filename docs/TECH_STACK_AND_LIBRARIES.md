@@ -32,6 +32,9 @@ Managed by `org.springframework.boot:spring-boot-starter-parent` (`4.2.0`) targe
 | Library / Dependency | Scope | Why It Is Used |
 | :--- | :--- | :--- |
 | `org.springdoc:springdoc-openapi-starter-webmvc-ui` (`3.3.0`) | Compile | Spring Boot 4–compatible OpenAPI 3 generator serving `/v3/api-docs` and interactive `/swagger-ui.html` UI |
+| `org.springframework.boot:spring-boot-starter-security` | Compile | Spring Security 7 filter chain, `@EnableMethodSecurity`, and BCrypt `PasswordEncoder` |
+| `org.springframework.boot:spring-boot-starter-oauth2-resource-server` | Compile | Provides `NimbusJwtEncoder` / `NimbusJwtDecoder` for stateless HS256 JWT issuance & validation without Jackson 2/3 conflict |
+| `org.springframework.boot:spring-boot-starter-security-test` | Test | `SecurityMockMvcConfigurers.springSecurity()` integration testing support |
 | `com.h2database:h2` (`2.5.252` via BOM) | Test | In-memory SQL engine (`MODE=PostgreSQL`) enabling fast, isolated `mvnw.cmd test` execution without requiring a live Docker daemon |
 
 ### C. Intentionally Omitted

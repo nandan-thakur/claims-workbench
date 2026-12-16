@@ -6,12 +6,14 @@ import com.protectyou.claims.api.dto.ClaimActionRequests.UpdateExposureRequest;
 import com.protectyou.claims.api.dto.ClaimDetailDto;
 import com.protectyou.claims.api.dto.ClaimQueuePageDto;
 import com.protectyou.claims.api.dto.CreateClaimRequest;
+import com.protectyou.claims.api.dto.SecurityDtos.ReassignAdjusterRequest;
 import com.protectyou.claims.claim.ClaimService;
 import com.protectyou.claims.claim.ClaimStatus;
 import com.protectyou.claims.market.MarketCode;
 import com.protectyou.claims.policy.LineOfBusiness;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -79,5 +81,14 @@ public class ClaimController {
             @Valid @RequestBody AssignRepairerRequest request
     ) {
         return claimService.assignRepairer(claimId, request);
+    }
+
+    @PatchMapping("/{claimId}/adjuster")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ClaimDetailDto reassignAdjuster(
+            @PathVariable Long claimId,
+            @Valid @RequestBody ReassignAdjusterRequest request
+    ) {
+        return claimService.reassignAdjuster(claimId, request);
     }
 }

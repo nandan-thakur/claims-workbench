@@ -11,4 +11,7 @@ public interface RepairerMessageRepository extends JpaRepository<RepairerMessage
 
     @Query("SELECT COUNT(DISTINCT m.claimId) FROM RepairerMessage m WHERE m.dispatchStatus IN ('QUEUED', 'DISPATCHED', 'FAILED')")
     long countClaimsWithPendingOrFailedMessages();
+
+    @Query("SELECT COUNT(DISTINCT m.claimId) FROM RepairerMessage m JOIN Claim c ON c.id = m.claimId WHERE LOWER(c.assignedAdjuster) = LOWER(:adjuster) AND m.dispatchStatus IN ('QUEUED', 'DISPATCHED', 'FAILED')")
+    long countClaimsWithPendingOrFailedMessagesForAdjuster(@org.springframework.data.repository.query.Param("adjuster") String adjuster);
 }

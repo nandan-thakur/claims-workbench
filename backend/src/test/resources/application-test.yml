@@ -17,3 +17,6 @@ claims:
   async:
     scan-delay-ms: 25
     dispatch-delay-ms: 25
+  security:
+    jwt-secret: protectyou-test-jwt-secret-key-2026-minimum-32-bytes-required
+    jwt-ttl-seconds: 3600

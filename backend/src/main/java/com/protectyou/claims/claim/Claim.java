@@ -187,6 +187,10 @@ public class Claim {
         return assignedAdjuster;
     }
 
+    public void setAssignedAdjuster(String assignedAdjuster) {
+        this.assignedAdjuster = assignedAdjuster;
+    }
+
     public LocalDate getIncidentDate() {
         return incidentDate;
     }

@@ -6,7 +6,7 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 
 ## 1. Repository Layout
 
-- `package.json` — Root npm workspace (`"workspaces": ["frontend"]`) and unified command surface for PostgreSQL, backend, and frontend.
+- `package.json` — Root npm workspace (`"workspaces": ["frontend"]`) and cross-platform orchestration scripts (`scripts/run-mvnw.mjs`, `scripts/dev-all.mjs`) for PostgreSQL, backend, and frontend.
 - `docker-compose.yml` — PostgreSQL 19 Alpine (`protectyou-claims-db`, mounted at `/var/lib/postgresql`) with persistent volume `protectyou_pgdata`.
 - `docs/` — Single source of truth for all project documentation:
   - `docs/contracts/openapi.yaml` — OpenAPI 3.0.3 API contract between frontend and backend.
@@ -22,12 +22,13 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 
 ## 2. Standard Commands (Run From `claims-workbench/`)
 
+- **All-in-One**: `npm run dev` (starts backend + frontend concurrently across Windows/macOS/Linux)
 - **Database**: `npm run db:up` | `npm run db:down` | `npm run db:reset` | `npm run db:logs`
 - **Backend**: `npm run backend:dev` | `npm run backend:test` | `npm run backend:build`
 - **Frontend**: `npm run frontend:dev` | `npm run frontend:test` | `npm run frontend:build` | `npm run frontend:lint`
 - **Full Stack**: `npm test` | `npm run build`
 
-> **Windows Note**: Ensure `JAVA_HOME` points to the installed OpenJDK 25 directory (e.g., `C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot`) before invoking `backend:*` scripts.
+> **Note**: `scripts/run-mvnw.mjs` automatically selects `mvnw.cmd` (Windows, auto-discovering OpenJDK 25 if `JAVA_HOME` is stale) or `./mvnw` (macOS/Linux).
 
 ---
 
@@ -46,8 +47,10 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
   - Every claim mutation (`ClaimService`, `DocumentService`, `RepairerMessageService`) must execute in `@Transactional` and append an immutable `ClaimEvent`.
   - Keep `@Async` workers (`DocumentScanWorker`, `RepairerDispatchWorker`) in separate Spring beans and trigger them via `TransactionSynchronizationManager.afterCommit()` so async threads never bypass AOP proxies or read uncommitted rows.
   - Use `@EntityGraph(attributePaths = {"policy", "claimant", "assignedRepairer"})` on `ClaimRepository` queries when `spring.jpa.open-in-view: false`.
-- **Migrations**:
-  - Never edit an already-applied Flyway migration; add a new `V{n}__description.sql` file instead.
+- **Security & RBAC**:
+  - Uses `spring-boot-starter-security` + `spring-boot-starter-oauth2-resource-server` (`NimbusJwtEncoder` / `NimbusJwtDecoder` HS256) with BCrypt `PasswordEncoder` (`AppUser` table in `V2__security_users.sql`).
+  - Demo data lives in `db/seed/demo_seed.sql` (not auto-run Flyway) and is loaded once via `POST /api/v1/bootstrap/seed-demo` (`409` if already initialized).
+  - Enforce `currentUserService.ensureClaimAccess(claim)` on all claim/document/repairer mutations and reads so `ADJUSTER` accounts only access their own claims (`403 Forbidden` otherwise), while `ADMIN` has full access and `/api/v1/admin/**`.
 
 ---
 

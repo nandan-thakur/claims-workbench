@@ -86,3 +86,11 @@ Terminal / guarded rules:
 - **UI System**: `shadcn/ui` (`base-nova` / Base UI primitives) styled with Tailwind CSS v4 semantic tokens in `src/index.css`.
 - **Server Cache & UI State**: Unified Redux Toolkit store (`src/store/store.ts`) combining **RTK Query** (`claimsApi.ts` with `Summary`, `Claims`, `Claim`, and `ReferenceData` cache tags) and UI filter/selection state (`workbenchSlice.ts`).
 - **Validation**: Schema-first client validation via **React Hook Form + Zod** (`src/schemas/claimSchemas.ts`) aligned with backend Jakarta Validation rules.
+
+---
+
+## 7. Security, Empty-First Bootstrap & RBAC Architecture
+
+- **Empty-First Startup**: Flyway creates tables (`V1__init_schema.sql`, `V2__security_users.sql`) with zero seed rows. `POST /api/v1/bootstrap/seed-demo` atomically runs `db/seed/demo_seed.sql` and creates 1 `ADMIN` + 2 `ADJUSTER` accounts (`Sarah Chen`, `Marcus Vance`), returning one-time Admin credentials (`409 Conflict` if invoked again).
+- **Stateless JWT RBAC**: `POST /api/v1/auth/login` issues an HS256 JWT (`NimbusJwtEncoder`) with `role`, `fullName`, `assignedMarkets`, and optional `impersonatedBy`.
+- **Row-Level Isolation**: `CurrentUserService.ensureClaimAccess(claim)` enforces that `ADJUSTER` users can only read/mutate claims assigned to them (`403 Forbidden` otherwise), while `ADMIN` users have full access, `/api/v1/admin/**` adjuster management, credential reset, impersonation, and claim reassignment (`PATCH /api/v1/claims/{claimId}/adjuster`).

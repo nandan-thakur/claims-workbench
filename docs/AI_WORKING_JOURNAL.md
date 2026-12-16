@@ -135,4 +135,25 @@
   - Re-verified all flows in the live browser with **zero console errors** and **zero failed network requests** (`CLM-UK-2026-0101` over-limit alert, `CLM-US-2026-0201` outbox retry `FAILED` → `DELIVERED` + inbound reply, FNOL creation + auto-selection + `FNOL_RECEIVED` → `UNDER_REVIEW` transition + `Audit Timeline` update).
   - Final post-edit verification passed: `13/13` backend JUnit/MockMvc tests, `oxlint` (`0` errors), `7/7` frontend Vitest tests, and `tsc -b && vite build` (`780ms`).
 
+---
+
+## Entry 8 — Phase 7: Cross-Platform Tooling, Empty-First Seed SQL & Spring Security RBAC
+
+**Context**: Adding Spring Security RBAC (`ADMIN` & `ADJUSTER` roles), moving from pre-seeded startup to an empty-first DB with an on-demand SQL seed endpoint, and making root scripts cross-platform.
+
+- **What AI Proposed**:
+  - Initially considered `jjwt-jackson` (`0.13.0`) and `shell: true` in `scripts/run-mvnw.mjs`.
+
+- **Developer Direction, Challenge & Override**:
+  - **Directed Empty-First Demo UX + Reviewer Credential Sharing**: Developer required starting fresh DBs empty (`0` claims/users), loading seed SQL on button click, returning Admin credentials once, and letting Admin view/impersonate/share adjuster credentials cleanly without storing plaintext passwords.
+  - **Challenged `jjwt-jackson` vs Spring Security Native Nimbus**: Selected `spring-boot-starter-oauth2-resource-server` (`NimbusJwtEncoder` / `NimbusJwtDecoder`) to eliminate Jackson 2/3 conflicts on Spring Boot 4.2.0.
+  - **Resolved Cross-Platform & Test Isolation Catches**:
+    - Replaced `shell: true` in `scripts/run-mvnw.mjs` with explicit `cmd.exe` / `./mvnw` spawning after Node 24 raised `DEP0190`.
+    - Removed stale `target/classes/db/migration/V2__seed_data.sql` (`clean test`) and isolated `SecurityAndBootstrapIntegrationTest` H2 URL (without `DB_CLOSE_DELAY=-1`) so tests verify a genuinely empty DB on boot.
+
+- **Outcome**:
+  - `15/15` backend tests passing (`SecurityAndBootstrapIntegrationTest`, `ClaimWorkbenchIntegrationTest`, `ClaimStateMachineTest`, `LiabilityExposureCalculatorTest`, `ClaimsWorkbenchBackendApplicationTests`).
+  - Verified against freshly reset `PostgreSQL 19.0`: `initialized: false` before seed → `14` claims + `admin` + `2` adjusters created on `seed-demo` → Admin JWT login → `/api/v1/admin/adjusters` returning `2` adjusters.
+
+
 

@@ -7,6 +7,8 @@ import com.protectyou.claims.claim.ClaimEventType;
 import com.protectyou.claims.claim.ClaimRepository;
 import com.protectyou.claims.common.BusinessRuleException;
 import com.protectyou.claims.common.NotFoundException;
+import com.protectyou.claims.security.CurrentUser;
+import com.protectyou.claims.security.CurrentUserService;
 import java.time.Instant;
 import java.util.Set;
 import org.springframework.core.io.Resource;
@@ -34,19 +36,22 @@ public class DocumentService {
     private final ClaimEventRepository eventRepository;
     private final LocalFileStorageService storageService;
     private final DocumentScanWorker scanWorker;
+    private final CurrentUserService currentUserService;
 
     public DocumentService(
             ClaimRepository claimRepository,
             ClaimDocumentRepository documentRepository,
             ClaimEventRepository eventRepository,
             LocalFileStorageService storageService,
-            DocumentScanWorker scanWorker
+            DocumentScanWorker scanWorker,
+            CurrentUserService currentUserService
     ) {
         this.claimRepository = claimRepository;
         this.documentRepository = documentRepository;
         this.eventRepository = eventRepository;
         this.storageService = storageService;
         this.scanWorker = scanWorker;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
@@ -60,11 +65,12 @@ public class DocumentService {
         }
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new NotFoundException("Claim not found: " + claimId));
+        CurrentUser user = currentUserService.ensureClaimAccess(claim);
 
         String storageKey = storageService.store(claimId, file);
         try {
             Instant now = Instant.now();
-            String actor = (uploadedBy == null || uploadedBy.isBlank()) ? "Adjuster" : uploadedBy.trim();
+            String actor = user.fullName();
             ClaimDocument doc = documentRepository.save(new ClaimDocument(
                     claimId,
                     file.getOriginalFilename() != null ? file.getOriginalFilename() : "document.bin",
@@ -106,6 +112,9 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public DocumentDownload loadForDownload(Long claimId, Long documentId) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new NotFoundException("Claim not found: " + claimId));
+        currentUserService.ensureClaimAccess(claim);
         ClaimDocument doc = documentRepository.findByIdAndClaimId(documentId, claimId)
                 .orElseThrow(() -> new NotFoundException("Document not found: " + documentId));
         if (doc.getScanStatus() == ScanStatus.QUARANTINED) {
@@ -116,6 +125,9 @@ public class DocumentService {
 
     @Transactional
     public void delete(Long claimId, Long documentId, String actor) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new NotFoundException("Claim not found: " + claimId));
+        CurrentUser user = currentUserService.ensureClaimAccess(claim);
         ClaimDocument doc = documentRepository.findByIdAndClaimId(documentId, claimId)
                 .orElseThrow(() -> new NotFoundException("Document not found: " + documentId));
         String storageKey = doc.getStorageKey();
@@ -123,11 +135,11 @@ public class DocumentService {
         documentRepository.delete(doc);
 
         Instant now = Instant.now();
-        claimRepository.findById(claimId).ifPresent(claim -> claim.touch(now));
+        claim.touch(now);
         eventRepository.save(new ClaimEvent(
                 claimId,
                 ClaimEventType.DOCUMENT_DELETED,
-                (actor == null || actor.isBlank()) ? "Adjuster" : actor.trim(),
+                user.fullName(),
                 "Deleted document '" + fileName + "'.",
                 null,
                 now

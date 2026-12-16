@@ -11,9 +11,12 @@ Within a 2–3 hour sprint window, work is sequenced strictly around the highest
    - [x] Vite 8 + React 19 + `shadcn/ui` + Redux Toolkit (RTK Query) + React Hook Form + Zod frontend foundation & unit tests. *(Phase 4)*
    - [x] Interactive Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) & Vitest component tests (`7/7`). *(Phase 5)*
    - [x] Full-stack E2E browser verification across all workflows & hardening fixes (open-claims-first sorting, FNOL auto-selection, readable Base UI labels, `nativeButton={false}`). *(Phase 6)*
+   - [x] Cross-platform scripts (`scripts/run-mvnw.mjs`, `scripts/dev-all.mjs`), empty-first seed SQL (`demo_seed.sql`), and Spring Security 7 stateless JWT RBAC (`ADMIN` & `ADJUSTER`). *(Phase 7)*
+   - [ ] Frontend empty-first bootstrap screen, Login & Profile dialogs, Admin Adjusters panel & scoped Adjuster panel. *(Phase 8 — Next)*
+   - [ ] RBAC E2E verification + fresh screenshots + GitHub Pages `docs/index.html` portal & merge to `main`. *(Phases 9–10 — Planned)*
 
 2. **P1 — Hardening & Operational Polish (If Given 1–2 More Days)**
-   - **Authentication & RBAC**: Integrate OIDC/JWT (e.g., Keycloak / Entra ID) so `assignedAdjuster` comes from verified identity claims and high-value reserve overrides (`overLimitWarning = true`) require supervisor approval role.
+   - **External Enterprise IdP (OIDC/Entra ID) & Dual-Control Supervisor Approval**: Upgrade local BCrypt/JWT issuer to enterprise OIDC federation and require supervisor sign-off when `overLimitWarning = true`.
    - **Real-Time Push Updates**: Add Server-Sent Events (SSE) or WebSockets for live updates when async document scans finish, repairer replies arrive, or another adjuster modifies a claim instead of RTK Query `pollingInterval`.
    - **Object Storage (S3 / Azure Blob)**: Replace `LocalFileStorageService` behind a `DocumentStoragePort` interface with pre-signed URLs and server-side encryption.
    - **Real Outbox Poller + Dead-Letter Queue**: Back `RepairerMessage` dispatch with a scheduled PostgreSQL `FOR UPDATE SKIP LOCKED` worker or Kafka/RabbitMQ broker for multi-instance horizontal scaling.
@@ -27,7 +30,7 @@ Within a 2–3 hour sprint window, work is sequenced strictly around the highest
 
 ## Known Gaps (Intentional Sprint Trade-offs)
 
-- **Simulated Auth Context**: Adjuster identity is selectable via an in-app header switcher (`workbenchSlice.activeAdjuster`, passed via `adjuster` query param and `actor`/`senderName`/`uploadedBy` request fields) rather than full OAuth2 login, keeping local evaluation frictionless.
+- **Local JWT RBAC Auth Context**: Authentication uses local BCrypt accounts + HS256 JWTs (`ADMIN` / `ADJUSTER`) seeded on demand via `/api/v1/bootstrap/seed-demo` rather than an external OIDC provider, preserving frictionless local evaluation.
 - **In-Process `@Async` Worker**: Async document scanning (`DocumentScanWorker`) and repairer dispatch (`RepairerDispatchWorker`) run via Spring `@Async` rather than a dedicated external message broker; durable state lives in PostgreSQL (`scan_status`, `dispatch_status`), making broker migration straightforward.
 - **Local Disk Document Storage**: Uploaded files are persisted under `backend/data/uploads/` instead of cloud blob storage.
 - **Static FX Rates**: Seeded in the `markets` table (`fx_rate_to_usd`) rather than pulled from a live treasury feed.

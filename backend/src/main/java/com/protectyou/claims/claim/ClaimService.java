@@ -7,6 +7,7 @@ import com.protectyou.claims.api.dto.ClaimActionRequests.UpdateExposureRequest;
 import com.protectyou.claims.api.dto.ClaimDetailDto;
 import com.protectyou.claims.api.dto.ClaimQueuePageDto;
 import com.protectyou.claims.api.dto.CreateClaimRequest;
+import com.protectyou.claims.api.dto.SecurityDtos.ReassignAdjusterRequest;
 import com.protectyou.claims.claimant.Claimant;
 import com.protectyou.claims.claimant.ClaimantRepository;
 import com.protectyou.claims.common.BusinessRuleException;
@@ -22,6 +23,8 @@ import com.protectyou.claims.policy.PolicyRepository;
 import com.protectyou.claims.repairer.Repairer;
 import com.protectyou.claims.repairer.RepairerMessageRepository;
 import com.protectyou.claims.repairer.RepairerRepository;
+import com.protectyou.claims.security.CurrentUser;
+import com.protectyou.claims.security.CurrentUserService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -47,6 +50,7 @@ public class ClaimService {
     private final RepairerRepository repairerRepository;
     private final ClaimStateMachine stateMachine;
     private final ClaimMapper mapper;
+    private final CurrentUserService currentUserService;
 
     public ClaimService(
             ClaimRepository claimRepository,
@@ -58,7 +62,8 @@ public class ClaimService {
             ClaimantRepository claimantRepository,
             RepairerRepository repairerRepository,
             ClaimStateMachine stateMachine,
-            ClaimMapper mapper
+            ClaimMapper mapper,
+            CurrentUserService currentUserService
     ) {
         this.claimRepository = claimRepository;
         this.eventRepository = eventRepository;
@@ -70,6 +75,7 @@ public class ClaimService {
         this.repairerRepository = repairerRepository;
         this.stateMachine = stateMachine;
         this.mapper = mapper;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
@@ -83,13 +89,16 @@ public class ClaimService {
             int page,
             int size
     ) {
+        CurrentUser currentUser = currentUserService.requireCurrentUser();
+        String effectiveAdjuster = currentUser.isAdmin() ? adjuster : currentUser.fullName();
+
         Instant now = Instant.now();
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), 100);
         PageRequest pageable = PageRequest.of(safePage, safeSize);
 
         Page<Claim> result = claimRepository.findAll(
-                ClaimSpecifications.filter(marketCode, lineOfBusiness, status, adjuster, slaAtRiskOnly, search, now),
+                ClaimSpecifications.filter(marketCode, lineOfBusiness, status, effectiveAdjuster, slaAtRiskOnly, search, now),
                 pageable
         );
 
@@ -106,11 +115,15 @@ public class ClaimService {
     @Transactional(readOnly = true)
     public ClaimDetailDto getDetail(Long claimId) {
         Claim claim = loadClaim(claimId);
+        currentUserService.ensureClaimAccess(claim);
         return hydrateDetail(claim);
     }
 
     @Transactional
     public ClaimDetailDto createClaim(CreateClaimRequest req) {
+        CurrentUser currentUser = currentUserService.requireCurrentUser();
+        String effectiveAdjuster = currentUser.isAdmin() ? req.assignedAdjuster().trim() : currentUser.fullName();
+
         Policy policy = policyRepository.findById(req.policyId())
                 .orElseThrow(() -> new NotFoundException("Policy not found: " + req.policyId()));
         Market market = marketRepository.findById(policy.getMarketCode())
@@ -133,7 +146,7 @@ public class ClaimService {
                 policy,
                 claimant,
                 req.priority(),
-                req.assignedAdjuster().trim(),
+                effectiveAdjuster,
                 req.incidentDate(),
                 now,
                 slaDueAt,
@@ -147,7 +160,7 @@ public class ClaimService {
         eventRepository.save(new ClaimEvent(
                 claim.getId(),
                 ClaimEventType.CLAIM_CREATED,
-                req.assignedAdjuster().trim(),
+                currentUser.fullName(),
                 "FNOL registered for policy " + policy.getPolicyNumber() + " (" + market.getCurrency() + " " + req.initialReserve() + " initial reserve).",
                 null,
                 now
@@ -159,6 +172,7 @@ public class ClaimService {
     @Transactional
     public ClaimDetailDto transitionStatus(Long claimId, UpdateClaimStatusRequest req) {
         Claim claim = loadClaim(claimId);
+        CurrentUser user = currentUserService.ensureClaimAccess(claim);
         verifyVersion(claim, req.version());
 
         ClaimStatus previous = claim.getStatus();
@@ -175,7 +189,7 @@ public class ClaimService {
         eventRepository.save(new ClaimEvent(
                 saved.getId(),
                 ClaimEventType.STATUS_CHANGED,
-                req.actor().trim(),
+                user.fullName(),
                 "Transitioned " + previous + " -> " + req.targetStatus() + "." + reasonSuffix,
                 null,
                 now
@@ -187,6 +201,7 @@ public class ClaimService {
     @Transactional
     public ClaimDetailDto updateExposure(Long claimId, UpdateExposureRequest req) {
         Claim claim = loadClaim(claimId);
+        CurrentUser user = currentUserService.ensureClaimAccess(claim);
         verifyVersion(claim, req.version());
 
         if (req.paidToDate().compareTo(req.grossReserve()) > 0) {
@@ -211,7 +226,7 @@ public class ClaimService {
         eventRepository.save(new ClaimEvent(
                 saved.getId(),
                 ClaimEventType.RESERVE_UPDATED,
-                req.actor().trim(),
+                user.fullName(),
                 "Updated exposure — Gross: " + saved.getCurrency() + " " + req.grossReserve()
                         + ", Paid: " + req.paidToDate()
                         + ", Deductible: " + req.deductibleApplied()
@@ -226,6 +241,7 @@ public class ClaimService {
     @Transactional
     public ClaimDetailDto assignRepairer(Long claimId, AssignRepairerRequest req) {
         Claim claim = loadClaim(claimId);
+        CurrentUser user = currentUserService.ensureClaimAccess(claim);
         verifyVersion(claim, req.version());
 
         Repairer repairer = repairerRepository.findById(req.repairerId())
@@ -244,8 +260,33 @@ public class ClaimService {
         eventRepository.save(new ClaimEvent(
                 saved.getId(),
                 ClaimEventType.REPAIRER_ASSIGNED,
-                req.actor().trim(),
+                user.fullName(),
                 "Assigned partner repairer " + repairer.getName() + " (" + repairer.getSpecialty() + ").",
+                null,
+                now
+        ));
+
+        return hydrateDetail(saved);
+    }
+
+    @Transactional
+    public ClaimDetailDto reassignAdjuster(Long claimId, ReassignAdjusterRequest req) {
+        Claim claim = loadClaim(claimId);
+        CurrentUser admin = currentUserService.requireCurrentUser();
+        verifyVersion(claim, req.version());
+
+        String previous = claim.getAssignedAdjuster();
+        String next = req.assignedAdjuster().trim();
+        Instant now = Instant.now();
+        claim.setAssignedAdjuster(next);
+        claim.touch(now);
+        Claim saved = claimRepository.saveAndFlush(claim);
+
+        eventRepository.save(new ClaimEvent(
+                saved.getId(),
+                ClaimEventType.STATUS_CHANGED,
+                admin.fullName(),
+                "Reassigned claim adjuster from " + previous + " to " + next + ".",
                 null,
                 now
         ));

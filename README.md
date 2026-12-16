@@ -10,8 +10,10 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 2 ✅ — Backend Foundation & Migrations**: Java 25 + Spring Boot 4.2.0 + Maven Wrapper + Flyway 12 (`V1` schema + `V2` 6-market seed) verified against PostgreSQL 19 (`1290f44`).
 - **Phase 3 ✅ — Backend Domain, Async Workers, REST API & Tests**: Full OpenAPI REST endpoints, state machine, exposure calculator, `@Version` optimistic locking, `@Async` document scan & repairer outbox workers, and `13/13` passing unit/MockMvc tests (`66e7344`).
 - **Phase 4 ✅ — Frontend Foundation**: Official `create-vite` (`react-ts`) scaffold, `shadcn/ui` (`base-nova`, 22 primitives), Redux Toolkit (RTK Query), React Hook Form + Zod, and Vitest (`3/3` passing) + `tsc -b && vite build` (`8420230`).
-- **Phase 5 ✅ — Adjuster Workbench UI & Component Tests**: Built `TopHeaderBar`, `CaseloadKpiStrip`, `FilterBar`, `CaseloadQueue` (with `j`/`k` navigation), `ClaimDetailPane`, `ExposureMeterCard`, `TimelineAuditTab`, `DocumentsTab`, `RepairerCommsTab`, and `NewClaimModal`; `oxlint` (`0` errors), Vitest (`7/7` passing), and Vite build (`1.12s`) (`549722a`).
-- **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows in browser (`http://localhost:5173`), fixed open-claims-first SLA sorting, FNOL auto-selection race, `nativeButton={false}` on download links, and readable `SelectValue` labels; re-verified `13/13` backend tests, `7/7` frontend tests, `oxlint` (`0` errors), and `tsc -b && vite build` (`780ms`).
+- **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows (`29cc3b2`).
+- **Phase 7 ✅ — Cross-Platform Scripts, Empty-First Seed SQL & Spring Security RBAC**: Added `scripts/run-mvnw.mjs` & `scripts/dev-all.mjs`, moved demo seed into on-demand `db/seed/demo_seed.sql` (`GET /api/v1/bootstrap/status`, `POST /api/v1/bootstrap/seed-demo`), added stateless JWT auth (`ADMIN` & `ADJUSTER` roles), admin adjuster management/impersonation/credential reset, row-level claim RBAC, and `15/15` passing backend tests.
+- **Phase 8 (Next)**: Frontend onboarding empty state, Login & Profile UI, Admin Adjusters panel, and scoped Adjuster panel.
+- **Phases 9–10 (Planned)**: RBAC E2E verification + fresh screenshots, and GitHub Pages `docs/index.html` portal.
 
 ---
 
@@ -40,10 +42,11 @@ claims-workbench/
 ├── backend/                     # Java 25 + Spring Boot 4.2.0 modular monolith (Phases 2–3 ✅)
 │   ├── mvnw / mvnw.cmd
 │   ├── pom.xml
-│   └── src/
-│       ├── main/java/com/protectyou/claims/   # api, claim, claimant, common, config, document, market, policy, repairer
-│       ├── main/resources/db/migration/       # V1__init_schema.sql, V2__seed_data.sql
-│       └── test/                              # Unit & MockMvc integration tests (13 tests)
+│   ├── src/
+│   │   ├── main/java/com/protectyou/claims/   # api, bootstrap, claim, claimant, common, config, document, market, policy, repairer, security
+│   │   ├── main/resources/db/migration/       # V1__init_schema.sql, V2__security_users.sql
+│   │   ├── main/resources/db/seed/            # demo_seed.sql (loaded on-demand via /api/v1/bootstrap/seed-demo)
+│   │   └── test/                              # Unit & MockMvc integration tests (15 tests)
 ├── frontend/                    # Vite + React 19 + shadcn/ui + RTK Query + RHF + Zod (Phases 4–5 ✅)
 │   ├── components.json
 │   └── src/
@@ -87,11 +90,16 @@ claims-workbench/
    ```powershell
    npm run db:up
    ```
-3. **Start the Spring Boot 4 backend** (runs Flyway `V1` + `V2` automatically on port `8080`):
+3. **Start the Spring Boot 4 backend** (cross-platform via `scripts/run-mvnw.mjs` on port `8080`):
    ```powershell
    npm run backend:dev
    ```
+   Or start both backend and frontend together:
+   ```powershell
+   npm run dev
+   ```
    - Health check: `http://localhost:8080/actuator/health`
+   - Bootstrap status: `http://localhost:8080/api/v1/bootstrap/status`
    - Swagger UI: `http://localhost:8080/swagger-ui.html`
    - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 4. **Install workspace dependencies & start the Vite frontend** (on port `5173`, proxying `/api` to `:8080`):
@@ -126,6 +134,7 @@ claims-workbench/
   - [ADR-002: Java 25, Spring Boot 4.2.0 & Dockerized PostgreSQL 19](docs/adr/ADR-002-java25-spring-boot4-and-postgres.md)
   - [ADR-003: Vite + React + TypeScript + `shadcn/ui` + RTK Query + RHF + Zod](docs/adr/ADR-003-vite-react-typescript-workbench.md)
   - [ADR-004: Sync vs. Async Boundaries & Failure Resilience](docs/adr/ADR-004-sync-vs-async-and-failure-resilience.md)
+  - [ADR-005: Spring Security 7 Stateless JWT RBAC & Empty-First Bootstrap](docs/adr/ADR-005-spring-security-jwt-rbac-and-bootstrap.md)
 - **Roadmap & Known Gaps**: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - **Tech Stack & Library Inventory**: [`docs/TECH_STACK_AND_LIBRARIES.md`](docs/TECH_STACK_AND_LIBRARIES.md)
 - **AI Working Journal (Mandatory)**: [`docs/AI_WORKING_JOURNAL.md`](docs/AI_WORKING_JOURNAL.md)

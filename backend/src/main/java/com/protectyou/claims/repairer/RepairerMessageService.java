@@ -7,6 +7,8 @@ import com.protectyou.claims.claim.ClaimEventType;
 import com.protectyou.claims.claim.ClaimRepository;
 import com.protectyou.claims.common.BusinessRuleException;
 import com.protectyou.claims.common.NotFoundException;
+import com.protectyou.claims.security.CurrentUser;
+import com.protectyou.claims.security.CurrentUserService;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,23 +22,27 @@ public class RepairerMessageService {
     private final RepairerMessageRepository messageRepository;
     private final ClaimEventRepository eventRepository;
     private final RepairerDispatchWorker dispatchWorker;
+    private final CurrentUserService currentUserService;
 
     public RepairerMessageService(
             ClaimRepository claimRepository,
             RepairerMessageRepository messageRepository,
             ClaimEventRepository eventRepository,
-            RepairerDispatchWorker dispatchWorker
+            RepairerDispatchWorker dispatchWorker,
+            CurrentUserService currentUserService
     ) {
         this.claimRepository = claimRepository;
         this.messageRepository = messageRepository;
         this.eventRepository = eventRepository;
         this.dispatchWorker = dispatchWorker;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
     public RepairerMessage queueOutbound(Long claimId, String senderName, String subject, String body) {
         Claim claim = claimRepository.findWithDetailsById(claimId)
                 .orElseThrow(() -> new NotFoundException("Claim not found: " + claimId));
+        CurrentUser user = currentUserService.ensureClaimAccess(claim);
         Repairer repairer = claim.getAssignedRepairer();
         if (repairer == null) {
             throw new BusinessRuleException("Assign a partner repairer before sending repairer messages.");
@@ -47,7 +53,7 @@ public class RepairerMessageService {
                 claimId,
                 repairer.getId(),
                 MessageDirection.OUTBOUND,
-                senderName.trim(),
+                user.fullName(),
                 subject.trim(),
                 body.trim(),
                 DispatchStatus.QUEUED,
@@ -59,7 +65,7 @@ public class RepairerMessageService {
         eventRepository.save(new ClaimEvent(
                 claimId,
                 ClaimEventType.REPAIRER_MESSAGE_SENT,
-                senderName.trim(),
+                user.fullName(),
                 "Queued outbound message to " + repairer.getName() + ": '" + subject.trim() + "'.",
                 null,
                 now
@@ -71,6 +77,9 @@ public class RepairerMessageService {
 
     @Transactional
     public RepairerMessage retry(Long claimId, Long messageId) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new NotFoundException("Claim not found: " + claimId));
+        currentUserService.ensureClaimAccess(claim);
         RepairerMessage msg = messageRepository.findByIdAndClaimId(messageId, claimId)
                 .orElseThrow(() -> new NotFoundException("Repairer message not found: " + messageId));
         if (msg.getDirection() != MessageDirection.OUTBOUND || msg.getDispatchStatus() != DispatchStatus.FAILED) {
@@ -88,6 +97,7 @@ public class RepairerMessageService {
     public RepairerMessage simulateInbound(Long claimId, String subject, String body) {
         Claim claim = claimRepository.findWithDetailsById(claimId)
                 .orElseThrow(() -> new NotFoundException("Claim not found: " + claimId));
+        currentUserService.ensureClaimAccess(claim);
         Repairer repairer = claim.getAssignedRepairer();
         if (repairer == null) {
             throw new BusinessRuleException("Assign a partner repairer before simulating an inbound reply.");

@@ -7,13 +7,14 @@
     "frontend"
   ],
   "scripts": {
+    "dev": "node scripts/dev-all.mjs",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
-    "db:reset": "docker compose down -v && docker compose up -d postgres",
+    "db:reset": "docker compose down -v && docker compose up -d --wait postgres",
     "db:logs": "docker compose logs -f postgres",
-    "backend:dev": "cd backend && mvnw.cmd spring-boot:run",
-    "backend:test": "cd backend && mvnw.cmd test",
-    "backend:build": "cd backend && mvnw.cmd clean package -DskipTests",
+    "backend:dev": "node scripts/run-mvnw.mjs spring-boot:run",
+    "backend:test": "node scripts/run-mvnw.mjs test",
+    "backend:build": "node scripts/run-mvnw.mjs clean package -DskipTests",
     "frontend:dev": "npm --workspace=frontend run dev",
     "frontend:test": "npm --workspace=frontend run test -- --run",
     "frontend:build": "npm --workspace=frontend run build",

@@ -5,6 +5,8 @@ import com.protectyou.claims.market.Market;
 import com.protectyou.claims.market.MarketCode;
 import com.protectyou.claims.market.MarketRepository;
 import com.protectyou.claims.repairer.RepairerMessageRepository;
+import com.protectyou.claims.security.CurrentUser;
+import com.protectyou.claims.security.CurrentUserService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -31,32 +33,43 @@ public class WorkbenchSummaryService {
     private final MarketRepository marketRepository;
     private final RepairerMessageRepository messageRepository;
     private final LiabilityExposureCalculator exposureCalculator;
+    private final CurrentUserService currentUserService;
 
     public WorkbenchSummaryService(
             ClaimRepository claimRepository,
             MarketRepository marketRepository,
             RepairerMessageRepository messageRepository,
-            LiabilityExposureCalculator exposureCalculator
+            LiabilityExposureCalculator exposureCalculator,
+            CurrentUserService currentUserService
     ) {
         this.claimRepository = claimRepository;
         this.marketRepository = marketRepository;
         this.messageRepository = messageRepository;
         this.exposureCalculator = exposureCalculator;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
     public WorkbenchSummaryDto summarize(String adjuster, MarketCode marketCode) {
+        CurrentUser currentUser = currentUserService.requireCurrentUser();
+        String effectiveAdjuster = currentUser.isAdmin() ? adjuster : currentUser.fullName();
+        return summarizeForAdjuster(effectiveAdjuster, marketCode);
+    }
+
+    @Transactional(readOnly = true)
+    public WorkbenchSummaryDto summarizeForAdjuster(String adjuster, MarketCode marketCode) {
         Instant now = Instant.now();
         Instant riskCutoff = now.plus(24, ChronoUnit.HOURS);
 
         Map<MarketCode, Market> markets = marketRepository.findAll().stream()
                 .collect(Collectors.toMap(Market::getCode, Function.identity()));
 
+        boolean filterByAdjuster = adjuster != null && !adjuster.isBlank() && !"ALL".equalsIgnoreCase(adjuster.trim());
+
         List<Claim> matchingOpenClaims = claimRepository.findAllByOrderBySlaDueAtAsc().stream()
                 .filter(c -> !TERMINAL_STATUSES.contains(c.getStatus()))
                 .filter(c -> marketCode == null || c.getMarketCode() == marketCode)
-                .filter(c -> adjuster == null || adjuster.isBlank() || "ALL".equalsIgnoreCase(adjuster.trim())
-                        || c.getAssignedAdjuster().equalsIgnoreCase(adjuster.trim()))
+                .filter(c -> !filterByAdjuster || c.getAssignedAdjuster().equalsIgnoreCase(adjuster.trim()))
                 .toList();
 
         long slaBreached = matchingOpenClaims.stream()
@@ -82,7 +95,9 @@ public class WorkbenchSummaryService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        long pendingRepairerCount = messageRepository.countClaimsWithPendingOrFailedMessages();
+        long pendingRepairerCount = filterByAdjuster
+                ? messageRepository.countClaimsWithPendingOrFailedMessagesForAdjuster(adjuster.trim())
+                : messageRepository.countClaimsWithPendingOrFailedMessages();
 
         return new WorkbenchSummaryDto(
                 matchingOpenClaims.size(),

@@ -44,3 +44,6 @@ claims:
     dispatch-delay-ms: 1200
   cors:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  security:
+    jwt-secret: ${CLAIMS_JWT_SECRET:protectyou-dev-jwt-secret-key-2026-change-in-production-64bytes}
+    jwt-ttl-seconds: 28800
