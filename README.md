@@ -10,9 +10,10 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 2 ✅ — Backend Foundation & Migrations**: Java 25 + Spring Boot 4.2.0 + Maven Wrapper + Flyway 12 (`V1` schema + `V2` 6-market seed) verified against PostgreSQL 19 (`1290f44`).
 - **Phase 3 ✅ — Backend Domain, Async Workers, REST API & Tests**: Full OpenAPI REST endpoints, state machine, exposure calculator, `@Version` optimistic locking, `@Async` document scan & repairer outbox workers, and `13/13` passing unit/MockMvc tests (`66e7344`).
 - **Phase 4 ✅ — Frontend Foundation**: Official `create-vite` (`react-ts`) scaffold, `shadcn/ui` (`base-nova`, 22 primitives), Redux Toolkit (RTK Query), React Hook Form + Zod, and Vitest (`3/3` passing) + `tsc -b && vite build` (`8420230`).
+- **Phase 5 ✅ — Frontend Claims Workbench UI**: Multi-pane workbench shell, market switcher, FNOL intake drawer, claim detail & status transitions, coverage/exposure inspector, document upload & scan polling, and repairer dispatch (`549722a`).
 - **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows (`29cc3b2`).
 - **Phase 7 ✅ — Cross-Platform Scripts, Empty-First Seed SQL & Spring Security RBAC**: Added `scripts/run-mvnw.mjs` & `scripts/dev-all.mjs`, moved demo seed into on-demand `db/seed/demo_seed.sql`, added stateless JWT auth (`ADMIN` & `ADJUSTER` roles), admin adjuster management/impersonation/credential reset, row-level claim RBAC, and `15/15` passing backend tests (`9696b50`).
-- **Phase 8 ✅ — Frontend Empty-First Bootstrap, Auth & Role-Aware Panels**: Built `BootstrapWelcomeScreen`, `LoginScreen`, `ProfileDialog` (with password rotation), `AdminAdjustersPanel` (view/create adjusters, share reviewer credentials, "Log In as Adjuster" impersonation), JWT-authenticated Blob document downloads, and `11/11` passing Vitest tests (`oxlint` `0` errors, Vite build `1.29s`).
+- **Phase 8 ✅ — Frontend Empty-First Bootstrap, Auth & Role-Aware Panels**: Built `BootstrapWelcomeScreen`, `LoginScreen`, `ProfileDialog` (with password rotation), `AdminAdjustersPanel` (view/create adjusters, share reviewer credentials, "Log In as Adjuster" impersonation), JWT-authenticated Blob document downloads, and `11/11` passing Vitest tests (`9e238b9`).
 - **Phase 9 (Next)**: Live RBAC E2E browser verification + fresh screenshots into `docs/screenshots/`.
 - **Phase 10 (Planned)**: GitHub Pages `docs/index.html` portal, `WALKTHROUGH_NOTES.md`, and merge to `main`.
 
@@ -40,7 +41,8 @@ claims-workbench/
 ├── package.json                 # Root npm workspace & orchestration scripts
 ├── docker-compose.yml           # PostgreSQL 19 Alpine container (/var/lib/postgresql) & volume
 ├── .env.example                 # Local environment configuration template
-├── backend/                     # Java 25 + Spring Boot 4.2.0 modular monolith (Phases 2–3 ✅)
+├── scripts/                     # Cross-platform Node runners (`run-mvnw.mjs`, `dev-all.mjs`)
+├── backend/                     # Java 25 + Spring Boot 4.2.0 modular monolith (Phases 2–3, 7 ✅)
 │   ├── mvnw / mvnw.cmd
 │   ├── pom.xml
 │   ├── src/
@@ -48,7 +50,7 @@ claims-workbench/
 │   │   ├── main/resources/db/migration/       # V1__init_schema.sql, V2__security_users.sql
 │   │   ├── main/resources/db/seed/            # demo_seed.sql (loaded on-demand via /api/v1/bootstrap/seed-demo)
 │   │   └── test/                              # Unit & MockMvc integration tests (15 tests)
-├── frontend/                    # Vite + React 19 + shadcn/ui + RTK Query + RHF + Zod (Phases 4–5 ✅)
+├── frontend/                    # Vite + React 19 + shadcn/ui + RTK Query + RHF + Zod (Phases 4–5, 8 ✅)
 │   ├── components.json
 │   └── src/
 │       ├── components/
@@ -70,7 +72,7 @@ claims-workbench/
     ├── TECH_STACK_AND_LIBRARIES.md # Starter vs added libraries & rationale (backend/frontend)
     ├── contracts/
     │   └── openapi.yaml         # Shared REST API contract (OpenAPI 3.0.3)
-    └── adr/                     # Architecture Decision Records (ADR-001 to ADR-004)
+    └── adr/                     # Architecture Decision Records (ADR-001 to ADR-005)
 ```
 
 ---
@@ -85,45 +87,114 @@ claims-workbench/
 
 ## Running Locally
 
-1. **Copy environment defaults**:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. **Start PostgreSQL 19**:
-   ```powershell
-   npm run db:up
-   ```
-3. **Start the Spring Boot 4 backend** (cross-platform via `scripts/run-mvnw.mjs` on port `8080`):
-   ```powershell
+### 1. Copy Environment Defaults & Install Workspace Dependencies
+
+- **macOS / Linux (bash/zsh)**:
+  ```bash
+  cp .env.example .env
+  npm install
+  ```
+- **Windows (PowerShell)**:
+  ```powershell
+  Copy-Item .env.example .env
+  npm install
+  ```
+
+### 2. Start PostgreSQL 19
+
+```bash
+npm run db:up
+```
+
+### 3. Start the Application
+
+#### Option A — Run Full Stack Together (Recommended)
+
+Starts both the Spring Boot 4 backend and Vite frontend concurrently (cross-platform via `scripts/dev-all.mjs`):
+
+```bash
+npm run dev
+```
+
+Once both servers are ready, open the workbench in your browser:
+
+- **Frontend UI (Claims Workbench)**: `http://localhost:5173`
+- **Backend API Base**: `http://localhost:8080`
+- **Swagger UI**: `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
+- **Health Check**: `http://localhost:8080/actuator/health`
+- **Bootstrap Status**: `http://localhost:8080/api/v1/bootstrap/status`
+
+#### Option B — Run Backend and Frontend Manually (Two Terminals)
+
+1. **Terminal 1 — Start the Spring Boot 4 backend** (cross-platform via `scripts/run-mvnw.mjs` on port `8080`):
+   ```bash
    npm run backend:dev
    ```
-   Or start both backend and frontend together:
-   ```powershell
-   npm run dev
-   ```
-   - Health check: `http://localhost:8080/actuator/health`
-   - Bootstrap status: `http://localhost:8080/api/v1/bootstrap/status`
+   - Backend API: `http://localhost:8080`
+   - Health Check: `http://localhost:8080/actuator/health`
+   - Bootstrap Status: `http://localhost:8080/api/v1/bootstrap/status`
    - Swagger UI: `http://localhost:8080/swagger-ui.html`
    - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
-4. **Install workspace dependencies & start the Vite frontend** (on port `5173`, proxying `/api` to `:8080`):
-   ```powershell
-   npm install
+
+2. **Terminal 2 — Start the Vite frontend** (proxies `/api` and `/actuator` to `:8080`):
+   ```bash
    npm run frontend:dev
    ```
-5. **Run automated tests & checks**:
-   ```powershell
-   npm run backend:test
-   npm run frontend:lint
-   npm run frontend:test
-   npm run frontend:build
-   ```
+   - **Frontend UI (Claims Workbench)**: `http://localhost:5173`
+
+### 4. First-Run Onboarding & Demo Data
+
+1. Open **`http://localhost:5173`** in your browser. On a fresh database, the workbench displays the empty onboarding welcome screen (`BootstrapWelcomeScreen`).
+2. Click **Load Initial Demo Data** to populate `demo_seed.sql` (markets, policies, sample claims, admin account, and two adjuster accounts) and reveal the generated Admin credentials.
+3. Sign in with the Admin credentials to view/manage adjusters in **Adjusters & Access**, copy/share adjuster credentials, or click **Log In as Adjuster** to impersonate an adjuster workspace.
+
+### 5. Database Management & Resetting the DB
+
+To wipe all PostgreSQL data (`protectyou_pgdata` volume) and reset the database back to the clean empty onboarding state:
+
+```bash
+npm run db:reset
+```
+
+> **Note**: `npm run db:reset` runs `docker compose down -v && docker compose up -d --wait postgres`. Restart the backend (`npm run backend:dev` or `npm run dev`) afterward if it was already running so Flyway re-runs `V1__init_schema.sql` and `V2__security_users.sql` on the fresh database.
+
+Other database helper commands:
+
+- **Stop PostgreSQL container (preserve data)**:
+  ```bash
+  npm run db:down
+  ```
+- **Follow PostgreSQL logs**:
+  ```bash
+  npm run db:logs
+  ```
+
+### 6. Automated Tests & Builds
+
+Run all backend and frontend checks from the repository root:
+
+```bash
+npm test
+npm run build
+```
+
+Or run individual checks:
+
+```bash
+npm run backend:test
+npm run backend:build
+npm run frontend:lint
+npm run frontend:test
+npm run frontend:build
+```
 
 ---
 
 ## Key Design Decisions, Known Gaps & Next Steps
 
-- **Key Design Decisions**: Contract-first OpenAPI 3.0.3 boundary (`ADR-001`), Java 25 + Spring Boot 4.2.0 without Lombok + PostgreSQL 19 + Flyway 12 (`ADR-002`), Vite 8 + React 19 + `shadcn/ui` + RTK Query + React Hook Form + Zod (`ADR-003`), and `@Version` `409 Conflict` optimistic locking + `@Async` `afterCommit()` transactional outbox (`ADR-004`).
-- **Known Gaps & What to Tackle Next**: Simulated adjuster switcher instead of OIDC/JWT RBAC, in-process `@Async` workers instead of an external broker/SKIP LOCKED poller, local disk uploads instead of S3/Blob storage, and static FX rates. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the prioritized P1/P2 plan.
+- **Key Design Decisions**: Contract-first OpenAPI 3.0.3 boundary (`ADR-001`), Java 25 + Spring Boot 4.2.0 without Lombok + PostgreSQL 19 + Flyway 12 (`ADR-002`), Vite 8 + React 19 + `shadcn/ui` + RTK Query + React Hook Form + Zod (`ADR-003`), `@Version` `409 Conflict` optimistic locking + `@Async` `afterCommit()` transactional outbox (`ADR-004`), and stateless Spring Security JWT RBAC with empty-first on-demand demo seeding (`ADR-005`).
+- **Known Gaps & What to Tackle Next**: Local Spring Security BCrypt/JWT RBAC instead of external enterprise OIDC federation, in-process `@Async` workers instead of an external broker/SKIP LOCKED poller, local disk uploads instead of S3/Blob storage, and static FX rates. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the prioritized P1/P2 plan.
 
 ---
 
