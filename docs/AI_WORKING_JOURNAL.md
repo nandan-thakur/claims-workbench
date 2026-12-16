@@ -55,3 +55,22 @@
 - **Cross-Engine Flyway SQL Compatibility (`TIMESTAMPTZ`)**: `V1__init_schema.sql` initially used PostgreSQL shorthand `TIMESTAMPTZ`, which failed in H2's PostgreSQL-compatibility test profile. Replaced with SQL-standard `TIMESTAMP WITH TIME ZONE` so identical Flyway migrations run cleanly on both PostgreSQL 19 (`V1` + `V2`) and isolated H2 test runs.
 - **Local `JAVA_HOME` Mismatch**: Local Windows `JAVA_HOME` pointed to an old `jdk-21` path while OpenJDK `25.0.5.1` (`Temurin`) was installed; explicitly documented and verified `./mvnw.cmd test` and `spring-boot:run` against live PostgreSQL 19 (`/actuator/health` → `UP`).
 
+---
+
+## Entry 4 — Phase 3 Backend Domain, Sync/Async Workers & Integration Tests
+
+**Goal**: Implement the full REST contract (`docs/contracts/openapi.yaml`), claim state machine, liability exposure calculator, optimistic locking, async document scan & repairer outbox workers, and unit/MockMvc test coverage.
+
+### Direction, Overrides & Engineering Decisions
+1. **Separated `@Async` Workers + `afterCommit()` Synchronization**:
+   - *Decision*: Instead of placing `@Async` methods inside `DocumentService` or `RepairerMessageService` (which bypasses Spring AOP proxies on self-invocation and risks reading uncommitted rows), extracted `DocumentScanWorker` and `RepairerDispatchWorker` as independent beans triggered via `TransactionSynchronizationManager.afterCommit()`.
+2. **Spring Boot 4 / Spring Framework 7 Modernization**:
+   - Replaced deprecated `PathResource` (flagged by Java 25 `javac`) with `FileSystemResource` for zero-warning compilation.
+   - Used RFC 7807 `ProblemDetail` with `HttpStatus.UNPROCESSABLE_CONTENT` (422) for state-machine violations and custom `ConflictException` carrying `currentVersion` + `currentStatus` on `409 Conflict`.
+3. **Zero N+1 Hydration with `open-in-view: false`**:
+   - Added `@EntityGraph(attributePaths = {"policy", "claimant", "assignedRepairer"})` on `ClaimRepository` queries so detail/queue mapping never triggers lazy-load surprises outside transactions.
+
+### Bugs Caught During Testing
+- **Nested JSON ID Match in Integration Test**: `ClaimWorkbenchIntegrationTest.createsFnolClaimAndUpdatesExposureWithOverLimitWarning` initially failed with `404` because greedy regex `.*"id":(\d+).*` matched nested `policy.id` instead of the top-level claim `id`. Replaced with first-match `Pattern.compile("\"id\":(\\d+)")`, bringing all 13 unit and MockMvc tests to green (`0` failures, `0` warnings).
+
+
