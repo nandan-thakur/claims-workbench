@@ -60,7 +60,7 @@ export function FilterBar({ markets }: FilterBarProps) {
           aria-label="Search claims"
           value={search}
           onChange={(e) => dispatch(setSearch(e.target.value))}
-          placeholder="Search claim #, claimant, policy, location..."
+          placeholder="Search claim #, claimant, or policy..."
           className="pl-8"
         />
       </div>
@@ -71,9 +71,15 @@ export function FilterBar({ markets }: FilterBarProps) {
           if (val) dispatch(setMarketFilter(val as MarketCode | 'ALL'));
         }}
       >
-        <SelectTrigger aria-label="Filter by market" className="w-[155px]">
-          <SelectValue placeholder="All Markets" />
-        </SelectTrigger>
+              <SelectTrigger aria-label="Filter by market" className="w-[165px]">
+                <SelectValue>
+                  {(val: string) => {
+                    if (!val || val === 'ALL') return 'All 6 Markets';
+                    const market = markets.find((m) => m.code === val);
+                    return market ? `${market.code} — ${market.name}` : val;
+                  }}
+                </SelectValue>
+              </SelectTrigger>
         <SelectContent>
           <SelectGroup>
             <SelectItem value="ALL">All 6 Markets</SelectItem>
@@ -107,7 +113,11 @@ export function FilterBar({ markets }: FilterBarProps) {
         }}
       >
         <SelectTrigger aria-label="Filter by status" className="w-[175px]">
-          <SelectValue placeholder="All Statuses" />
+          <SelectValue>
+            {(val: string) =>
+              !val || val === 'ALL' ? 'All Statuses' : formatStatusLabel(val as ClaimStatus)
+            }
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>

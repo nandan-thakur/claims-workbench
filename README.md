@@ -10,8 +10,8 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 2 ✅ — Backend Foundation & Migrations**: Java 25 + Spring Boot 4.2.0 + Maven Wrapper + Flyway 12 (`V1` schema + `V2` 6-market seed) verified against PostgreSQL 19 (`1290f44`).
 - **Phase 3 ✅ — Backend Domain, Async Workers, REST API & Tests**: Full OpenAPI REST endpoints, state machine, exposure calculator, `@Version` optimistic locking, `@Async` document scan & repairer outbox workers, and `13/13` passing unit/MockMvc tests (`66e7344`).
 - **Phase 4 ✅ — Frontend Foundation**: Official `create-vite` (`react-ts`) scaffold, `shadcn/ui` (`base-nova`, 22 primitives), Redux Toolkit (RTK Query), React Hook Form + Zod, and Vitest (`3/3` passing) + `tsc -b && vite build` (`8420230`).
-- **Phase 5 ✅ — Adjuster Workbench UI & Component Tests**: Built `TopHeaderBar`, `CaseloadKpiStrip`, `FilterBar`, `CaseloadQueue` (with `j`/`k` navigation), `ClaimDetailPane`, `ExposureMeterCard`, `TimelineAuditTab`, `DocumentsTab`, `RepairerCommsTab`, and `NewClaimModal`; `oxlint` (`0` errors), Vitest (`7/7` passing), and Vite build (`1.12s`).
-- **Phase 6 (Next)**: Full-stack E2E browser verification against live PostgreSQL 19 + Spring Boot 4.2.0, final polish, and walkthrough.
+- **Phase 5 ✅ — Adjuster Workbench UI & Component Tests**: Built `TopHeaderBar`, `CaseloadKpiStrip`, `FilterBar`, `CaseloadQueue` (with `j`/`k` navigation), `ClaimDetailPane`, `ExposureMeterCard`, `TimelineAuditTab`, `DocumentsTab`, `RepairerCommsTab`, and `NewClaimModal`; `oxlint` (`0` errors), Vitest (`7/7` passing), and Vite build (`1.12s`) (`549722a`).
+- **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows in browser (`http://localhost:5173`), fixed open-claims-first SLA sorting, FNOL auto-selection race, `nativeButton={false}` on download links, and readable `SelectValue` labels; re-verified `13/13` backend tests, `7/7` frontend tests, `oxlint` (`0` errors), and `tsc -b && vite build` (`780ms`).
 
 ---
 
@@ -105,6 +105,13 @@ claims-workbench/
    npm run frontend:test
    npm run frontend:build
    ```
+
+---
+
+## Key Design Decisions, Known Gaps & Next Steps
+
+- **Key Design Decisions**: Contract-first OpenAPI 3.0.3 boundary (`ADR-001`), Java 25 + Spring Boot 4.2.0 without Lombok + PostgreSQL 19 + Flyway 12 (`ADR-002`), Vite 8 + React 19 + `shadcn/ui` + RTK Query + React Hook Form + Zod (`ADR-003`), and `@Version` `409 Conflict` optimistic locking + `@Async` `afterCommit()` transactional outbox (`ADR-004`).
+- **Known Gaps & What to Tackle Next**: Simulated adjuster switcher instead of OIDC/JWT RBAC, in-process `@Async` workers instead of an external broker/SKIP LOCKED poller, local disk uploads instead of S3/Blob storage, and static FX rates. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the prioritized P1/P2 plan.
 
 ---
 

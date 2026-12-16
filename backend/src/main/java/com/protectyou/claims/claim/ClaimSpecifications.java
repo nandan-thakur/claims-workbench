@@ -63,6 +63,17 @@ public final class ClaimSpecifications {
                 ));
             }
 
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                var openOrder = cb.<Integer>selectCase()
+                        .when(root.get("status").in(ClaimStatus.SETTLED, ClaimStatus.CLOSED, ClaimStatus.REJECTED), 1)
+                        .otherwise(0);
+                query.orderBy(
+                        cb.asc(openOrder),
+                        cb.asc(root.get("slaDueAt")),
+                        cb.asc(root.get("id"))
+                );
+            }
+
             return cb.and(predicates.toArray(Predicate[]::new));
         };
     }

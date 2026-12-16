@@ -113,5 +113,26 @@
     - Caught Node `undici` `TypeError: Failed to parse URL from /api/v1/claims/1/status` in `ClaimDetailPane.test.tsx`; configured test-mode `baseUrl` (`http://localhost:5173/api/v1`) in `claimsApi.ts` so `fetchBaseQuery` works identically in Vitest and browser.
 
 - **Outcome**:
-  - Complete interactive Adjuster Workbench passing `oxlint` (`0` errors, `0` warnings in app code), `vitest --run` (`3` test files, `7/7` tests including `409 Conflict` recovery and keyboard queue navigation), and `tsc -b && vite build` (`1.12s`). All docs (`README.md`, `AGENTS.md`, `ROADMAP.md`, `AI_WORKING_JOURNAL.md`) synchronized at phase gate.
+  - Complete interactive Adjuster Workbench passing `oxlint` (`0` errors, `0` warnings in app code), `vitest --run` (`3` test files, `7/7` tests including `409 Conflict` recovery and keyboard queue navigation), and `tsc -b && vite build` (`1.12s`). All docs (`README.md`, `AGENTS.md`, `ROADMAP.md`, `AI_WORKING_JOURNAL.md`) synchronized at phase gate (`549722a`).
+
+---
+
+## Entry 7 — Phase 6: Live Full-Stack E2E Browser Verification & Hardening
+
+**Context**: Running the complete stack (`PostgreSQL 19` + `Spring Boot 4.2.0` + `Vite 8.4`) locally and exercising every adjuster workflow in a live browser (`http://localhost:5173`).
+
+- **What AI Proposed**:
+  - Assumed `Sort.by("slaDueAt")` and the initial `App.tsx` queue-selection `useEffect` and Base UI `<SelectValue />` defaults would behave seamlessly in live interactive use.
+
+- **Developer Direction, Challenge & Override**:
+  - **Caught 4 real issues via live E2E browser verification**:
+    1. **Queue Sorting Defect**: Pure `slaDueAt ASC` sorting placed historical `CLOSED`/`REJECTED`/`SETTLED` claims above active `CRITICAL` SLA-breached claims. Updated `ClaimSpecifications` with a SQL `CASE` expression ordering open claims first, then `slaDueAt ASC`, and added an integration test assertion.
+    2. **FNOL Auto-Selection Race**: `App.tsx`'s `useEffect` reset `selectedClaimId` back to `items[0].id` while RTK Query was still refetching the queue after `POST /api/v1/claims`. Guarded with `!queueFetching && claimDetail?.id !== selectedClaimId`.
+    3. **Base UI Console Accessibility Error**: Rendering `<a>` inside `<Button>` in `DocumentsTab` triggered a Base UI `nativeButton` error; added `nativeButton={false}`.
+    4. **Raw `SelectValue` Labels**: Base UI `<SelectValue />` displayed raw values (`"ALL"`, `"9"`) in `FilterBar`, `TopHeaderBar`, `NewClaimModal`, and `RepairerCommsTab`; added explicit label formatters.
+
+- **Outcome**:
+  - Re-verified all flows in the live browser with **zero console errors** and **zero failed network requests** (`CLM-UK-2026-0101` over-limit alert, `CLM-US-2026-0201` outbox retry `FAILED` → `DELIVERED` + inbound reply, FNOL creation + auto-selection + `FNOL_RECEIVED` → `UNDER_REVIEW` transition + `Audit Timeline` update).
+  - Final post-edit verification passed: `13/13` backend JUnit/MockMvc tests, `oxlint` (`0` errors), `7/7` frontend Vitest tests, and `tsc -b && vite build` (`780ms`).
+
 

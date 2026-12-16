@@ -10,7 +10,7 @@ Within a 2–3 hour sprint window, work is sequenced strictly around the highest
    - [x] Backend domain logic, state machine, `@Version` optimistic locking (`409 Conflict`), exposure calculator, async document scan & repairer outbox workers, and `13/13` unit/MockMvc tests. *(Phase 3)*
    - [x] Vite 8 + React 19 + `shadcn/ui` + Redux Toolkit (RTK Query) + React Hook Form + Zod frontend foundation & unit tests. *(Phase 4)*
    - [x] Interactive Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) & Vitest component tests (`7/7`). *(Phase 5)*
-   - [ ] Full-stack E2E browser verification across all workflows & final walkthrough polish. *(Phase 6 — Next)*
+   - [x] Full-stack E2E browser verification across all workflows & hardening fixes (open-claims-first sorting, FNOL auto-selection, readable Base UI labels, `nativeButton={false}`). *(Phase 6)*
 
 2. **P1 — Hardening & Operational Polish (If Given 1–2 More Days)**
    - **Authentication & RBAC**: Integrate OIDC/JWT (e.g., Keycloak / Entra ID) so `assignedAdjuster` comes from verified identity claims and high-value reserve overrides (`overLimitWarning = true`) require supervisor approval role.

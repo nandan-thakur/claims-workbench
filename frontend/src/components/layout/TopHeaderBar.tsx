@@ -65,7 +65,9 @@ export function TopHeaderBar({
                 aria-label="Active adjuster"
                 className="h-6 border-0 bg-transparent px-1 text-xs text-sidebar-foreground focus-visible:ring-sidebar-ring"
               >
-                <SelectValue />
+                <SelectValue>
+                  {(val: string) => (!val || val === 'ALL' ? 'All Adjusters' : val)}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>

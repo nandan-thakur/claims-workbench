@@ -35,7 +35,11 @@ export function App() {
     marketCode: marketFilter,
   });
 
-  const { data: queuePage, isLoading: queueLoading } = useGetClaimsQueueQuery({
+  const {
+    data: queuePage,
+    isLoading: queueLoading,
+    isFetching: queueFetching,
+  } = useGetClaimsQueueQuery({
     marketCode: marketFilter,
     lineOfBusiness: lobFilter,
     status: statusFilter,
@@ -73,12 +77,16 @@ export function App() {
   }, [hasPendingAsync, selectedClaimId, refetchClaim]);
 
   useEffect(() => {
+    if (queueFetching) return;
     const items = queuePage?.items ?? [];
     if (items.length === 0) return;
-    if (selectedClaimId === null || !items.some((i) => i.id === selectedClaimId)) {
+    if (
+      selectedClaimId === null ||
+      (!items.some((i) => i.id === selectedClaimId) && claimDetail?.id !== selectedClaimId)
+    ) {
       dispatch(setSelectedClaimId(items[0].id));
     }
-  }, [queuePage, selectedClaimId, dispatch]);
+  }, [queuePage, queueFetching, selectedClaimId, claimDetail?.id, dispatch]);
 
   const actorName = activeAdjuster === 'ALL' ? 'Sarah Chen' : activeAdjuster;
 

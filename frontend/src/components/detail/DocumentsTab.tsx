@@ -241,6 +241,7 @@ export function DocumentsTab({ claimId, documents, actorName }: DocumentsTabProp
 
                   {doc.scanStatus !== 'QUARANTINED' && (
                     <Button
+                      nativeButton={false}
                       variant="outline"
                       size="sm"
                       render={

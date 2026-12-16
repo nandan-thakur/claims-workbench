@@ -31,7 +31,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,7 +86,7 @@ public class ClaimService {
         Instant now = Instant.now();
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), 100);
-        PageRequest pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.asc("slaDueAt"), Sort.Order.asc("id")));
+        PageRequest pageable = PageRequest.of(safePage, safeSize);
 
         Page<Claim> result = claimRepository.findAll(
                 ClaimSpecifications.filter(marketCode, lineOfBusiness, status, adjuster, slaAtRiskOnly, search, now),

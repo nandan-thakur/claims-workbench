@@ -46,6 +46,11 @@ class ClaimWorkbenchIntegrationTest {
                 .andExpect(jsonPath("$.openClaimsCount").value(greaterThanOrEqualTo(10)))
                 .andExpect(jsonPath("$.totalNetExposureUsd").isNumber());
 
+        mockMvc.perform(get("/api/v1/claims"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].claimNumber").value("CLM-UK-2026-0101"))
+                .andExpect(jsonPath("$.items[0].status").value("UNDER_REVIEW"));
+
         mockMvc.perform(get("/api/v1/claims").param("marketCode", "UK").param("lineOfBusiness", "MOTOR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(greaterThanOrEqualTo(1))))

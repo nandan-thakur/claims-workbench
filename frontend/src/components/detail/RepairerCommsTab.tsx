@@ -186,7 +186,12 @@ export function RepairerCommsTab({
             disabled={isAssigning}
           >
             <SelectTrigger aria-label="Assign partner repairer" className="w-[260px]">
-              <SelectValue placeholder="Assign partner repairer..." />
+              <SelectValue>
+                {(val: string) => {
+                  const match = marketRepairers.find((r) => String(r.id) === val);
+                  return match ? `${match.name} (${match.specialty})` : 'Assign partner repairer...';
+                }}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>

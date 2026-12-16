@@ -106,7 +106,14 @@ export function NewClaimModal({
                       }}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select policy" />
+                        <SelectValue>
+                          {(val: string) => {
+                            const match = policies.find((p) => String(p.id) === val);
+                            return match
+                              ? `${match.policyNumber} (${match.marketCode} · ${match.lineOfBusiness})`
+                              : 'Select policy';
+                          }}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
