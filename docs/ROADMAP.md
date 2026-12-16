@@ -9,8 +9,8 @@ Within a 2–3 hour sprint window, work is sequenced strictly around the highest
    - [x] Relational schema + Flyway 12 migrations (`V1` + `V2`) across 6 markets (`UK`, `US`, `DE`, `SG`, `AU`, `JP`) on PostgreSQL 19. *(Phase 2)*
    - [x] Backend domain logic, state machine, `@Version` optimistic locking (`409 Conflict`), exposure calculator, async document scan & repairer outbox workers, and `13/13` unit/MockMvc tests. *(Phase 3)*
    - [x] Vite 8 + React 19 + `shadcn/ui` + Redux Toolkit (RTK Query) + React Hook Form + Zod frontend foundation & unit tests. *(Phase 4)*
-   - [ ] Interactive Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) & Vitest component tests. *(Phase 5 — Next)*
-   - [ ] Full-stack E2E browser verification across all workflows & final walkthrough polish. *(Phase 6 — Planned)*
+   - [x] Interactive Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) & Vitest component tests (`7/7`). *(Phase 5)*
+   - [ ] Full-stack E2E browser verification across all workflows & final walkthrough polish. *(Phase 6 — Next)*
 
 2. **P1 — Hardening & Operational Polish (If Given 1–2 More Days)**
    - **Authentication & RBAC**: Integrate OIDC/JWT (e.g., Keycloak / Entra ID) so `assignedAdjuster` comes from verified identity claims and high-value reserve overrides (`overLimitWarning = true`) require supervisor approval role.

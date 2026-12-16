@@ -60,10 +60,10 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
   - Use semantic design tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, `border-border`, `text-destructive`), `flex`/`grid` with `gap-*` (never `space-x-*`/`space-y-*`), `size-*` for equal dimensions, `cn()` from `@/lib/utils`, and `FieldGroup` + `Field` for forms.
   - Always include `DialogTitle`/`AlertDialogTitle` (use `sr-only` if hidden) and `TabsTrigger` inside `TabsList`.
 - **Resilience & State**:
-  - Use **RTK Query** (`claimsApi.ts` + tag invalidation) for server state and caching, paired with `workbenchSlice.ts` for UI filters/selection.
-  - Use **React Hook Form + Zod** (`@hookform/resolvers/zod`, schemas in `src/schemas/claimSchemas.ts`) for all form validation.
+  - Use **RTK Query** (`claimsApi.ts` + tag invalidation) for server state and caching, paired with `workbenchSlice.ts` for UI filters/selection. Note: `claimsApi.ts` resolves `http://localhost:5173/api/v1` when `import.meta.env.MODE === 'test'` so Node `undici` `Request` inside Vitest parses URLs cleanly.
+  - Use **React Hook Form + Zod** (`@hookform/resolvers/zod`, schemas in `src/schemas/claimSchemas.ts`) for all form validation; prefer `z.number()` + `{ valueAsNumber: true }` over `z.coerce.number()` to avoid `unknown` input-type drift under TypeScript 7.
   - Surface `409 Conflict` stale-version errors explicitly with a recovery action to refresh the latest claim.
-  - Use RTK Query `pollingInterval` while any claim document is `SCANNING` or any repairer message is `QUEUED` or `DISPATCHED`.
+  - Poll gently (`window.setInterval` inside `useEffect` calling `refetch()`, avoiding `setState` in effects flagged by React Compiler) while any claim document is `SCANNING` or any repairer message is `QUEUED` or `DISPATCHED`.
 
 ---
 

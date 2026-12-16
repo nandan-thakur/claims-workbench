@@ -95,3 +95,23 @@
 
 - **Outcome**:
   - Official Vite `8.4.4` + React `19.3.1` + `shadcn/ui` (`base-nova`, 22 primitives) + RTK Query (`claimsApi.ts`) + React Hook Form + Zod (`claimSchemas.ts`) foundation passing `oxlint` (`0` errors), `vitest` (`3/3`), and `tsc -b && vite build` (`1.55s`) (`8420230`).
+
+---
+
+## Entry 6 — Phase 5: Adjuster Workbench UI Components & Component Tests
+
+**Context**: Building the full master-detail Adjuster Workbench (`TopHeaderBar`, `CaseloadKpiStrip`, `FilterBar`, `CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `TimelineAuditTab`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) using `shadcn/ui` Base UI primitives, RTK Query, React Hook Form, and Zod.
+
+- **What AI Proposed**:
+  - Initially used `z.coerce.number()` in Zod schemas, `new Date()` inline inside `NewClaimModal` `defaultValues`, `setState` inside `useEffect` for toggling `pollingInterval`, and relative `/api/v1` `baseUrl` in `claimsApi.ts`.
+
+- **Developer Direction, Challenge & Override**:
+  - **Enforced phase-gate documentation sync**: Prior to Phase 5, developer caught that `README.md`, `AGENTS.md`, and `docs/` were not being kept continuously in sync per phase and mandated explicit Section 6 sync rules in `AGENTS.md` before committing.
+  - **Resolved TypeScript 7, React Compiler & Vitest Runtime Issues**:
+    - Switched `z.coerce.number()` to `z.number()` + React Hook Form `{ valueAsNumber: true }` for clean TypeScript 7 strict typing across `ExposureMeterCard` and `NewClaimModal`.
+    - Fixed `oxlint` React Compiler warnings (`react(purity)` in `NewClaimModal` via lazy `useState` date initialization, and `react(set-state-in-effect)` in `App.tsx` by using `window.setInterval` synchronization calling `refetchClaim()` only when async `SCANNING` / `QUEUED` / `DISPATCHED` items exist).
+    - Caught Node `undici` `TypeError: Failed to parse URL from /api/v1/claims/1/status` in `ClaimDetailPane.test.tsx`; configured test-mode `baseUrl` (`http://localhost:5173/api/v1`) in `claimsApi.ts` so `fetchBaseQuery` works identically in Vitest and browser.
+
+- **Outcome**:
+  - Complete interactive Adjuster Workbench passing `oxlint` (`0` errors, `0` warnings in app code), `vitest --run` (`3` test files, `7/7` tests including `409 Conflict` recovery and keyboard queue navigation), and `tsc -b && vite build` (`1.12s`). All docs (`README.md`, `AGENTS.md`, `ROADMAP.md`, `AI_WORKING_JOURNAL.md`) synchronized at phase gate.
+

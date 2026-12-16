@@ -10,8 +10,8 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 2 ✅ — Backend Foundation & Migrations**: Java 25 + Spring Boot 4.2.0 + Maven Wrapper + Flyway 12 (`V1` schema + `V2` 6-market seed) verified against PostgreSQL 19 (`1290f44`).
 - **Phase 3 ✅ — Backend Domain, Async Workers, REST API & Tests**: Full OpenAPI REST endpoints, state machine, exposure calculator, `@Version` optimistic locking, `@Async` document scan & repairer outbox workers, and `13/13` passing unit/MockMvc tests (`66e7344`).
 - **Phase 4 ✅ — Frontend Foundation**: Official `create-vite` (`react-ts`) scaffold, `shadcn/ui` (`base-nova`, 22 primitives), Redux Toolkit (RTK Query), React Hook Form + Zod, and Vitest (`3/3` passing) + `tsc -b && vite build` (`8420230`).
-- **Phase 5 (Next)**: Full Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) + Vitest component tests.
-- **Phase 6 (Planned)**: Full-stack E2E browser verification, final polish, and walkthrough.
+- **Phase 5 ✅ — Adjuster Workbench UI & Component Tests**: Built `TopHeaderBar`, `CaseloadKpiStrip`, `FilterBar`, `CaseloadQueue` (with `j`/`k` navigation), `ClaimDetailPane`, `ExposureMeterCard`, `TimelineAuditTab`, `DocumentsTab`, `RepairerCommsTab`, and `NewClaimModal`; `oxlint` (`0` errors), Vitest (`7/7` passing), and Vite build (`1.12s`).
+- **Phase 6 (Next)**: Full-stack E2E browser verification against live PostgreSQL 19 + Spring Boot 4.2.0, final polish, and walkthrough.
 
 ---
 
@@ -44,15 +44,19 @@ claims-workbench/
 │       ├── main/java/com/protectyou/claims/   # api, claim, claimant, common, config, document, market, policy, repairer
 │       ├── main/resources/db/migration/       # V1__init_schema.sql, V2__seed_data.sql
 │       └── test/                              # Unit & MockMvc integration tests (13 tests)
-├── frontend/                    # Vite + React 19 + shadcn/ui + RTK Query + RHF + Zod (Phase 4 ✅)
+├── frontend/                    # Vite + React 19 + shadcn/ui + RTK Query + RHF + Zod (Phases 4–5 ✅)
 │   ├── components.json
 │   └── src/
-│       ├── components/ui/       # 22 shadcn/ui primitives (Base UI)
+│       ├── components/
+│       │   ├── ui/              # 22 shadcn/ui primitives (Base UI)
+│       │   ├── layout/          # TopHeaderBar, CaseloadKpiStrip
+│       │   ├── queue/           # FilterBar, CaseloadQueue
+│       │   └── detail/          # ClaimDetailPane, ExposureMeterCard, TimelineAuditTab, DocumentsTab, RepairerCommsTab, NewClaimModal
 │       ├── schemas/             # Zod validation schemas
 │       ├── store/               # Redux store, workbenchSlice, claimsApi (RTK Query)
 │       ├── types/               # OpenAPI-aligned TypeScript types
 │       ├── utils/               # Multi-currency, date & SLA formatters
-│       └── __tests__/           # Vitest unit tests
+│       └── __tests__/           # Vitest unit & component tests (7 tests)
 └── docs/
     ├── ARCHITECTURE.md          # Domain model, sync/async flows & failure handling
     ├── AI_WORKING_JOURNAL.md    # Mandatory log of AI proposals vs developer overrides

@@ -26,7 +26,9 @@ export function extractProblemDetail(error: unknown): ProblemDetail | null {
 
 export const claimsApi = createApi({
   reducerPath: 'claimsApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/api/v1' }),
+  baseQuery: fetchBaseQuery({
+    baseUrl: import.meta.env.MODE === 'test' ? 'http://localhost:5173/api/v1' : '/api/v1',
+  }),
   tagTypes: ['Summary', 'Claims', 'Claim', 'ReferenceData'],
   endpoints: (builder) => ({
     getReferenceData: builder.query<ReferenceDataDto, void>({
