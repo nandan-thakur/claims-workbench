@@ -57,7 +57,7 @@ stateDiagram-v2
 ```
 
 Terminal / guarded rules:
-- Invalid transitions return HTTP `422 Unprocessable Entity` via RFC 7807 `ProblemDetail`.
+- Invalid transitions return HTTP `422 Unprocessable Content` (`HttpStatus.UNPROCESSABLE_CONTENT` in Spring Framework 7) via RFC 7807 `ProblemDetail`.
 - Reopening from `CLOSED` or rejecting a claim requires a non-blank `reason`.
 
 ---
@@ -75,6 +75,14 @@ Terminal / guarded rules:
 
 ## 5. Failure Modes & Resilience
 
-- **Stale Data / Concurrent Edits**: Every mutable claim update requires the client's `version`. On mismatch, JPA `@Version` triggers an HTTP `409 Conflict` `ProblemDetail` payload containing `currentVersion` and `currentStatus` so the UI prompts the adjuster to refresh rather than silently clobbering changes.
-- **Partial Writes**: Status changes, reserve updates, document metadata creation, and repairer outbox inserts all execute inside `@Transactional` boundaries paired with immutable `ClaimEvent` inserts. On document upload, if disk persistence fails, the transaction rolls back; if DB commit fails, orphan file cleanup executes.
-- **Slow or Failing Downstream Partners**: Partner repairer dispatch runs asynchronously (`@Async`). Failures transition the message to `FAILED` with `lastError` and `attemptCount` recorded, surfacing a `Retry` action in the workbench UI.
+- **Stale Data / Concurrent Edits**: Every mutable claim update requires the client's `version`. On mismatch, explicit version checks + JPA `@Version` trigger an HTTP `409 Conflict` `ProblemDetail` payload containing `currentVersion` and `currentStatus` so the UI prompts the adjuster to refresh rather than silently clobbering changes.
+- **Partial Writes**: Status changes, reserve updates, document metadata creation, and repairer outbox inserts all execute inside `@Transactional` boundaries paired with immutable `ClaimEvent` inserts. `@Async` workers (`DocumentScanWorker`, `RepairerDispatchWorker`) live in separate Spring beans triggered via `TransactionSynchronizationManager.afterCommit()` so background threads never read uncommitted data. On document upload, if disk persistence fails, the transaction rolls back; if DB commit fails, orphan file cleanup executes.
+- **Slow or Failing Downstream Partners**: Partner repairer dispatch runs asynchronously (`@Async` with `claimsAsyncExecutor`). Failures transition the message to `FAILED` with `lastError` and `attemptCount` recorded, surfacing a `Retry` action in the workbench UI.
+
+---
+
+## 6. Frontend Application Architecture (`frontend/`)
+
+- **UI System**: `shadcn/ui` (`base-nova` / Base UI primitives) styled with Tailwind CSS v4 semantic tokens in `src/index.css`.
+- **Server Cache & UI State**: Unified Redux Toolkit store (`src/store/store.ts`) combining **RTK Query** (`claimsApi.ts` with `Summary`, `Claims`, `Claim`, and `ReferenceData` cache tags) and UI filter/selection state (`workbenchSlice.ts`).
+- **Validation**: Schema-first client validation via **React Hook Form + Zod** (`src/schemas/claimSchemas.ts`) aligned with backend Jakarta Validation rules.

@@ -6,9 +6,12 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 
 ## Project Status
 
-- **Phase 2 (Current)**: Backend foundation (`backend/` — Java 25 + Spring Boot 4.2.0 + Flyway 11 + PostgreSQL 19).
-- **Phase 3 (Next)**: Backend domain logic, REST controllers & integration tests.
-- **Phase 4–5 (Planned)**: Frontend implementation (`frontend/` — Vite + React 19 + TypeScript + `shadcn/ui` + Redux Toolkit / RTK Query + React Hook Form + Zod).
+- **Phase 1 ✅ — Workspace, Infrastructure & Contract**: Root npm workspace, Docker Compose PostgreSQL, OpenAPI 3.0.3 contract, ADRs, roadmap, and AI Working Journal (`c3cbbc9`).
+- **Phase 2 ✅ — Backend Foundation & Migrations**: Java 25 + Spring Boot 4.2.0 + Maven Wrapper + Flyway 12 (`V1` schema + `V2` 6-market seed) verified against PostgreSQL 19 (`1290f44`).
+- **Phase 3 ✅ — Backend Domain, Async Workers, REST API & Tests**: Full OpenAPI REST endpoints, state machine, exposure calculator, `@Version` optimistic locking, `@Async` document scan & repairer outbox workers, and `13/13` passing unit/MockMvc tests (`66e7344`).
+- **Phase 4 ✅ — Frontend Foundation**: Official `create-vite` (`react-ts`) scaffold, `shadcn/ui` (`base-nova`, 22 primitives), Redux Toolkit (RTK Query), React Hook Form + Zod, and Vitest (`3/3` passing) + `tsc -b && vite build` (`8420230`).
+- **Phase 5 (Next)**: Full Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) + Vitest component tests.
+- **Phase 6 (Planned)**: Full-stack E2E browser verification, final polish, and walkthrough.
 
 ---
 
@@ -16,11 +19,13 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 
 | Layer | Choice | Rationale |
 | :--- | :--- | :--- |
-| **Backend** | Java 25 + Spring Boot 4.2.0 (Maven Wrapper) | First-class Java 25 support, modular starters, strong transactional & validation ecosystem |
-| **Database** | PostgreSQL 19 (via Docker Compose) + Flyway 11 | Production-grade relational ACID guarantees, native numeric precision, deterministic SQL migrations |
-| **API Contract** | OpenAPI 3.0.3 (`springdoc-openapi` 3.3.0) + RFC 7807 `ProblemDetail` | Enables independent frontend/backend development against a shared explicit contract |
-| **Frontend** | Vite + React 19 + TypeScript + `shadcn/ui` + RTK Query + React Hook Form + Zod | Fast SPA build/HMR, consistent accessible design system, low-boilerplate server cache & schema-validated forms |
-| **Monorepo Orchestration** | Root `package.json` (npm workspaces) | Single command surface from repo root for database, backend, and frontend workflows |
+| **Backend** | Java 25 (`OpenJDK 25.0.5.1`) + Spring Boot `4.2.0` (Maven Wrapper) | First-class Java 25 support, modular starters (`webmvc`, `flyway`), strong transactional & validation ecosystem; zero Lombok (uses Java `record`s) |
+| **Database** | PostgreSQL `19.0` (`postgres:19-alpine` via Docker Compose) + Flyway `12.11.0` | Production-grade relational ACID guarantees, `NUMERIC(14,2)` precision, deterministic SQL migrations |
+| **API Contract** | OpenAPI 3.0.3 (`springdoc-openapi` `3.3.0`) + RFC 7807 `ProblemDetail` | Explicit frontend/backend team boundary with structured `409 Conflict` version metadata & `422` business-rule errors |
+| **Frontend** | Vite `8.4.4` + React `19.3.1` + TypeScript `7.0.2` + Tailwind CSS v4 + `shadcn/ui` (`4.24.1`) | Fast HMR SPA with accessible Base UI primitives and semantic design tokens |
+| **State & Forms** | Redux Toolkit + RTK Query (`2.16.0`), React Hook Form (`7.93.0`), Zod (`4.6.7`) | Minimal boilerplate server cache + tag invalidation + UI state in one store, with schema-validated forms |
+| **Quality & Testing** | JUnit 5 + MockMvc + H2 test profile; `oxlint` (`1.97.0`) + Vitest (`5.1.2`) + Testing Library | Fast isolated test pyramid across backend domain/API and frontend state/components |
+| **Workspace** | Root `package.json` (npm workspaces) | Single command surface from repo root for database, backend, and frontend workflows |
 
 ---
 
@@ -28,15 +33,30 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 
 ```text
 claims-workbench/
+├── AGENTS.md                    # Agent/developer rules & phase-gate docs sync protocol
 ├── package.json                 # Root npm workspace & orchestration scripts
-├── docker-compose.yml           # PostgreSQL 17 Alpine container & volume
+├── docker-compose.yml           # PostgreSQL 19 Alpine container (/var/lib/postgresql) & volume
 ├── .env.example                 # Local environment configuration template
-├── backend/                     # Java 25 + Spring Boot 4 service (Phase 2)
-├── frontend/                    # Vite + React + TypeScript SPA (Phase 3)
+├── backend/                     # Java 25 + Spring Boot 4.2.0 modular monolith (Phases 2–3 ✅)
+│   ├── mvnw / mvnw.cmd
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/protectyou/claims/   # api, claim, claimant, common, config, document, market, policy, repairer
+│       ├── main/resources/db/migration/       # V1__init_schema.sql, V2__seed_data.sql
+│       └── test/                              # Unit & MockMvc integration tests (13 tests)
+├── frontend/                    # Vite + React 19 + shadcn/ui + RTK Query + RHF + Zod (Phase 4 ✅)
+│   ├── components.json
+│   └── src/
+│       ├── components/ui/       # 22 shadcn/ui primitives (Base UI)
+│       ├── schemas/             # Zod validation schemas
+│       ├── store/               # Redux store, workbenchSlice, claimsApi (RTK Query)
+│       ├── types/               # OpenAPI-aligned TypeScript types
+│       ├── utils/               # Multi-currency, date & SLA formatters
+│       └── __tests__/           # Vitest unit tests
 └── docs/
     ├── ARCHITECTURE.md          # Domain model, sync/async flows & failure handling
-    ├── AI_WORKING_JOURNAL.md    # Mandatory log of AI direction, overrides & critiques
-    ├── ROADMAP.md               # Prioritized backlog, known gaps & next steps
+    ├── AI_WORKING_JOURNAL.md    # Mandatory log of AI proposals vs developer overrides
+    ├── ROADMAP.md               # Prioritized backlog, phase progress & known gaps
     ├── contracts/
     │   └── openapi.yaml         # Shared REST API contract (OpenAPI 3.0.3)
     └── adr/                     # Architecture Decision Records (ADR-001 to ADR-004)
@@ -46,47 +66,52 @@ claims-workbench/
 
 ## Prerequisites
 
-- **Java**: OpenJDK 25
-- **Node.js**: v22+ (tested on v24.19.0 / npm 11.5.2)
+- **Java**: OpenJDK 25 (on Windows, ensure `JAVA_HOME` points to JDK 25, e.g., `C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot`)
+- **Node.js**: v22+ (tested on `v24.19.0` / `npm 11.5.2`)
 - **Docker**: Docker Desktop / Docker Compose v2
 
 ---
 
-## Running Locally (Target Workflow)
-
-> **Note:** `backend/` and `frontend/` are currently empty scaffolding awaiting Phase 2 and Phase 3 implementation.
+## Running Locally
 
 1. **Copy environment defaults**:
    ```powershell
    Copy-Item .env.example .env
    ```
-2. **Start PostgreSQL**:
+2. **Start PostgreSQL 19**:
    ```powershell
    npm run db:up
    ```
-3. **Start the Spring Boot 4 backend** (once Phase 2 is implemented):
+3. **Start the Spring Boot 4 backend** (runs Flyway `V1` + `V2` automatically on port `8080`):
    ```powershell
    npm run backend:dev
    ```
-4. **Install workspace dependencies & start the Vite frontend** (once Phase 3 is implemented):
+   - Health check: `http://localhost:8080/actuator/health`
+   - Swagger UI: `http://localhost:8080/swagger-ui.html`
+   - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+4. **Install workspace dependencies & start the Vite frontend** (on port `5173`, proxying `/api` to `:8080`):
    ```powershell
    npm install
    npm run frontend:dev
    ```
-5. **Run all tests**:
+5. **Run automated tests & checks**:
    ```powershell
-   npm test
+   npm run backend:test
+   npm run frontend:lint
+   npm run frontend:test
+   npm run frontend:build
    ```
 
 ---
 
 ## Documentation Index
 
+- **Agent & Phase-Gate Instructions**: [`AGENTS.md`](AGENTS.md)
 - **Architecture & Failure Modes**: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **API Contract (OpenAPI 3.0.3)**: [`docs/contracts/openapi.yaml`](docs/contracts/openapi.yaml)
 - **Architecture Decision Records**: [`docs/adr/`](docs/adr/)
   - [ADR-001: Modular Monolith & Contract-First OpenAPI Boundary](docs/adr/ADR-001-modular-monolith-and-openapi-contract.md)
-  - [ADR-002: Java 25, Spring Boot 4 & Dockerized PostgreSQL](docs/adr/ADR-002-java25-spring-boot4-and-postgres.md)
+  - [ADR-002: Java 25, Spring Boot 4.2.0 & Dockerized PostgreSQL 19](docs/adr/ADR-002-java25-spring-boot4-and-postgres.md)
   - [ADR-003: Vite + React + TypeScript + `shadcn/ui` + RTK Query + RHF + Zod](docs/adr/ADR-003-vite-react-typescript-workbench.md)
   - [ADR-004: Sync vs. Async Boundaries & Failure Resilience](docs/adr/ADR-004-sync-vs-async-and-failure-resilience.md)
 - **Roadmap & Known Gaps**: [`docs/ROADMAP.md`](docs/ROADMAP.md)

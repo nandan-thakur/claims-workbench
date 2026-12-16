@@ -1,95 +1,97 @@
 # AI Working Journal — ProtectYou Claims Workbench
 
-> **Purpose**: Mandatory living record of how AI was directed, challenged, and overridden throughout the design and build of the ProtectYou Insurance Claims Workbench.
+> **Purpose**: Mandatory living record of how the developer directed, challenged, and overrode AI proposals throughout the architecture, implementation, and verification of the ProtectYou Insurance Claims Workbench.
 
 ---
 
-## Entry 1 — Initial Problem Decomposition & Architecture Framing
+## Entry 1 — Problem Decomposition, Monorepo Layout & Contract Boundaries
 
-**Goal**: Translate an intentionally underspecified assessment brief ("modern Claims Workbench for motor and property claims across six markets; backend built by a separate team") into concrete service boundaries, a domain model, and an API contract.
+**Context**: Translating an intentionally underspecified brief (*"Claims Workbench for motor and property claims across six markets; backend built by a separate team"*) into an actionable repository and architecture.
 
-### What AI Proposed
-- AI initially suggested a full microservices split (separate Claims, Documents, Notifications, and Policy services) and an embedded H2 file database with Lombok on the backend.
+- **What AI Proposed**:
+  - Proposed splitting the backend into four separate microservices (Claims, Documents, Notifications, Policy) with an embedded H2 database and Lombok.
+  - Initially placed `contracts/` at the repository root alongside `docs/` and proposed keeping `README` and technical docs split across root folders.
+  - Proposed a broad single-pass scaffold filling `backend/` and `frontend/` immediately.
 
-### Direction, Challenge & Overrides
-1. **Rejected premature microservices in favor of a Modular Monolith + OpenAPI Contract**:
-   - *Reasoning*: Splitting into 4 Spring Boot services in a 2–3 hour sprint creates deployment/transaction overhead without value. However, because the prompt notes the backend is built by a separate team, I required an explicit **OpenAPI 3.0.3 contract (`docs/contracts/openapi.yaml`)** and strict package boundaries (`claim`, `document`, `repairer`, `policy`, `market`) so frontend and backend teams can work in parallel and extract services later if scale demands it.
-2. **Overrode embedded H2 default to PostgreSQL via Docker Compose (with Spring Boot 4 + Java 25)**:
-   - *Reasoning*: H2 can mask PostgreSQL SQL/locking/type subtleties. Using PostgreSQL 17 via `docker-compose.yml` + Flyway 11 ensures real transactional semantics (`NUMERIC(14,2)`, `TIMESTAMPTZ`, real constraints), while keeping local startup a single `npm run db:up` command.
-3. **Rejected Lombok on Java 25**:
-   - *Reasoning*: Annotation-processor bytecode tooling frequently lags brand-new JDK releases (`OpenJDK 25`). Using native **Java `record`s** for DTOs and explicit JPA entity constructors/accessors eliminates toolchain fragility.
-4. **Enforced Monorepo Workspace & Clean Docs Separation**:
-   - *Reasoning*: Consolidated all architecture docs, ADRs, roadmap, OpenAPI contract, and this journal under `docs/`, and added a root `package.json` npm workspace so database, backend, and frontend commands share one consistent entrypoint.
+- **Developer Direction, Challenge & Override**:
+  - **Overrode premature microservices**: Directed a **Modular Monolith** backed by an explicit **OpenAPI 3.0.3 contract** so separate frontend/backend teams can work against a shared contract without distributed-transaction overhead in a sprint timeframe.
+  - **Overrode folder layout & workspace tooling**: Directed a clean `claims-workbench/` parent directory keeping `backend/` and `frontend/` empty initially, consolidated **all** documentation (`ARCHITECTURE.md`, `ROADMAP.md`, `AI_WORKING_JOURNAL.md`, `adr/*`, and `contracts/openapi.yaml`) inside `docs/`, added a root `package.json` npm workspace to orchestrate both backend and frontend from the root, and added `AGENTS.md`.
+  - **Directed Git & execution discipline**: Required initializing `main` cleanly before phase work, then moving active development onto a `development` branch with phase-by-phase review gates.
 
----
-
-## Entry 2 — Sync vs. Async & Failure-Mode Design Decisions
-
-**Goal**: Ensure the design explicitly answers operational resilience questions (stale writes, partial writes, slow downstream repairers).
-
-### What AI Proposed
-- AI initially drafted a standard synchronous `POST /messages` endpoint that would call a simulated email sender inline and return `200 OK`.
-
-### Direction, Challenge & Overrides
-- **Overrode to Transactional Outbox (`202 Accepted`) + Failure Simulation + Retry**:
-  - *Reasoning*: Partner repairer gateways are external dependencies with unpredictable latency and outages. Blocking an adjuster's UI thread or rolling back a claim note because an email gateway timed out is poor architecture. I directed the contract to persist `RepairerMessage` as `QUEUED` atomically alongside a `ClaimEvent`, return `202 Accepted`, dispatch asynchronously (`@Async`), and expose both a `[SIMULATE_FAIL]` test trigger and `POST .../retry` so failure recovery is directly observable in the UI.
-- **Required Explicit Optimistic Locking Contract (`409 Conflict` with Server State)**:
-  - *Reasoning*: Two adjusters viewing the same claim must never silently overwrite each other's reserve or status changes. Every `PATCH` request carries `version`, and stale writes return RFC 7807 `ProblemDetail` (`409`) including `currentVersion` and `currentStatus` so the frontend can display a recovery banner.
+- **Outcome**:
+  - Clean contract-first repository structure on `main` (`c3cbbc9`) and `development`, with unified root npm scripts (`db:*`, `backend:*`, `frontend:*`), explicit `AGENTS.md` guardrails, and clear service/team boundaries documented in `ADR-001`.
 
 ---
 
-## Entry 3 — Phase 2 Stack Alignment, Live PostgreSQL 19 & Spring Boot 4.2.0 Catches
+## Entry 2 — Technology Stack Upgrades, Latest-Version Verification & Sync/Async Resilience
 
-**Goal**: Verify latest stable software versions online, align frontend architecture to Redux Toolkit (RTK Query) + React Hook Form + Zod + `shadcn/ui`, and prove Java 25 + Spring Boot `4.2.0` + PostgreSQL 19 + Flyway 12 boot cleanly.
+**Context**: Finalizing exact database, state management, form validation, UI component library, and operational failure-handling patterns before writing implementation code.
 
-### Decisions & Overrides
-1. **Frontend State & Form Stack Upgrade (`ADR-003` updated)**:
-   - Replaced TanStack Query + ad-hoc form state with **Redux Toolkit + RTK Query (`2.16.0`)**, **React Hook Form (`7.93.0`)**, **Zod (`4.6.7`)**, and **`shadcn/ui`** over **Vite (`8.4.4`) + React (`19.3.1`)**.
-   - *Reasoning*: RTK Query eliminates manual `fetch`/cache invalidation boilerplate and shares one store with workbench UI state (active adjuster, selected claim, queue filters), while React Hook Form + Zod enforces declarative client validation aligned with OpenAPI constraints.
-2. **PostgreSQL 19 & Spring Boot 4.2.0 Verification**:
-   - Verified latest stable versions online (`postgres:19-alpine`, `spring-boot-starter-parent:4.2.0`, `springdoc-openapi-starter-webmvc-ui:3.3.0`).
+- **What AI Proposed**:
+  - Proposed PostgreSQL 17 (after earlier suggesting H2), TanStack Query for server state, custom Tailwind component styling, and a synchronous `200 OK` endpoint for partner repairer messaging.
 
-### Real Issues Caught & Fixed
-- **Spring Initializr Version Suffix Bug**: `start.spring.io` wrote `<version>4.2.0.RELEASE</version>` into `pom.xml`, which failed resolution on Maven Central (`4.2.0` is the published coordinate). Caught during `./mvnw.cmd test` and corrected.
-- **PostgreSQL 19 Docker Mount Breaking Change**: `postgres:19-alpine` exited on startup when mounted at `/var/lib/postgresql/data`, requiring `/var/lib/postgresql` so `pg_ctlcluster`/versioned directories work properly. Inspected `docker logs`, updated `docker-compose.yml`, and verified `healthy` status.
-- **Cross-Engine Flyway SQL Compatibility (`TIMESTAMPTZ`)**: `V1__init_schema.sql` initially used PostgreSQL shorthand `TIMESTAMPTZ`, which failed in H2's PostgreSQL-compatibility test profile. Replaced with SQL-standard `TIMESTAMP WITH TIME ZONE` so identical Flyway migrations run cleanly on both PostgreSQL 19 (`V1` + `V2`) and isolated H2 test runs.
-- **Local `JAVA_HOME` Mismatch**: Local Windows `JAVA_HOME` pointed to an old `jdk-21` path while OpenJDK `25.0.5.1` (`Temurin`) was installed; explicitly documented and verified `./mvnw.cmd test` and `spring-boot:run` against live PostgreSQL 19 (`/actuator/health` → `UP`).
+- **Developer Direction, Challenge & Override**:
+  - **Overrode database version**: Directed upgrading from PostgreSQL 17 to **PostgreSQL 19** (`postgres:19-alpine`) via Docker Compose.
+  - **Rejected TanStack Query → Mandated Redux Toolkit + RTK Query**: Challenged the extra wiring of separate server-cache and UI-state libraries; directed **Redux Toolkit + RTK Query** (`createApi` + tag invalidation) to unify API caching and workbench UI state with less boilerplate.
+  - **Mandated React Hook Form + Zod + `shadcn/ui`**: Directed **React Hook Form + Zod** for declarative schema-validated forms and **`shadcn/ui`** for fast, consistent accessible components.
+  - **Enforced online version verification**: Directed fetching and confirming latest stable software versions from the internet (`Spring Boot 4.2.0`, `springdoc 3.3.0`, `PostgreSQL 19`, `Vite 8.4.4`, `React 19.3.1`, `RTK 2.16.0`, `RHF 7.93.0`, `Zod 4.6.7`, `shadcn 4.24.1`) rather than relying on stale model defaults.
+  - **Overrode sync repairer messaging**: Directed a **Transactional Outbox (`202 Accepted`)** with `@Async` dispatch, `[SIMULATE_FAIL]` fault injection, manual retry, and `@Version` optimistic locking (`409 Conflict` with `currentVersion` / `currentStatus`).
 
----
-
-## Entry 4 — Phase 3 Backend Domain, Sync/Async Workers & Integration Tests
-
-**Goal**: Implement the full REST contract (`docs/contracts/openapi.yaml`), claim state machine, liability exposure calculator, optimistic locking, async document scan & repairer outbox workers, and unit/MockMvc test coverage.
-
-### Direction, Overrides & Engineering Decisions
-1. **Separated `@Async` Workers + `afterCommit()` Synchronization**:
-   - *Decision*: Instead of placing `@Async` methods inside `DocumentService` or `RepairerMessageService` (which bypasses Spring AOP proxies on self-invocation and risks reading uncommitted rows), extracted `DocumentScanWorker` and `RepairerDispatchWorker` as independent beans triggered via `TransactionSynchronizationManager.afterCommit()`.
-2. **Spring Boot 4 / Spring Framework 7 Modernization**:
-   - Replaced deprecated `PathResource` (flagged by Java 25 `javac`) with `FileSystemResource` for zero-warning compilation.
-   - Used RFC 7807 `ProblemDetail` with `HttpStatus.UNPROCESSABLE_CONTENT` (422) for state-machine violations and custom `ConflictException` carrying `currentVersion` + `currentStatus` on `409 Conflict`.
-3. **Zero N+1 Hydration with `open-in-view: false`**:
-   - Added `@EntityGraph(attributePaths = {"policy", "claimant", "assignedRepairer"})` on `ClaimRepository` queries so detail/queue mapping never triggers lazy-load surprises outside transactions.
-
-### Bugs Caught During Testing
-- **Nested JSON ID Match in Integration Test**: `ClaimWorkbenchIntegrationTest.createsFnolClaimAndUpdatesExposureWithOverLimitWarning` initially failed with `404` because greedy regex `.*"id":(\d+).*` matched nested `policy.id` instead of the top-level claim `id`. Replaced with first-match `Pattern.compile("\"id\":(\\d+)")`, bringing all 13 unit and MockMvc tests to green (`0` failures, `0` warnings).
+- **Outcome**:
+  - Updated `docker-compose.yml`, `AGENTS.md`, `README.md`, `ADR-002`, `ADR-003`, and `docs/contracts/openapi.yaml` so backend and frontend contracts reflect production-realistic concurrency and failure resilience.
 
 ---
 
-## Entry 5 — Phase 4 Frontend Foundation (`create-vite`, `shadcn/ui`, RTK Query, RHF + Zod)
+## Entry 3 — Phase 2: Spring Boot 4.2.0 (Java 25), PostgreSQL 19 & Flyway Migrations
 
-**Goal**: Scaffold the Vite + React 19 + TypeScript frontend using official CLI tooling, install `shadcn/ui` (`base-nova`), configure Redux Toolkit (RTK Query) + React Hook Form + Zod, and verify lint, tests, and production build.
+**Context**: Bootstrapping the Java 25 + Spring Boot 4 backend and verifying Flyway migrations against live Dockerized PostgreSQL 19.
 
-### Direction, Overrides & Engineering Decisions
-1. **Standard CLI Scaffolding Over Manual Boilerplate**:
-   - Initially drafted `frontend/package.json` manually; overrode this per standard workflow to run `npx create-vite@latest frontend --template react-ts` (`v9.4.1`, bringing `oxlint`, Vite `8.4.4`, React `19.3.1`, TypeScript `7.0.2`) and `npx shadcn@latest init` + `npx shadcn@latest add` (`v4.24.1`, Base UI primitives).
-2. **State & Form Architecture (`RTK Query` + `React Hook Form` + `Zod`)**:
-   - Configured a unified Redux Toolkit store (`store.ts`, `workbenchSlice.ts`, `claimsApi.ts`) with tag invalidation (`Summary`, `Claims`, `Claim`, `ReferenceData`) and Zod 4 validation schemas (`claimSchemas.ts`).
+- **What AI Proposed**:
+  - Generated `backend/` via `start.spring.io`, configured `pom.xml` with `4.2.0.RELEASE`, mounted PostgreSQL volume at `/var/lib/postgresql/data`, and wrote `V1__init_schema.sql` using PostgreSQL's `TIMESTAMPTZ` shorthand.
 
-### Tooling & Compatibility Catches
-- **TypeScript 7.0.2 `baseUrl` Removal & `shadcn` Generated Imports**:
-  - `typescript-eslint` conflicted with TypeScript 7.0 (`<6.1.0` peer constraint), whereas `create-vite` uses `oxlint` (`1.97.0`), resolving TypeScript `7.0.2` cleanly.
-  - `tsc -b` flagged `TS5102` (`baseUrl` removed in TS 7.0); removed `baseUrl` while retaining `paths: { "@/*": ["./src/*"] }`.
-  - Discovered `shadcn@4.24.1` generated `import { cn } from "cn"` across `src/components/ui/*.tsx` and `next-themes` inside `sonner.tsx` (a Next.js dependency unused in Vite), plus an unused `React` import in `scroll-area.tsx`. Normalized all UI primitives and verified `oxlint` (`0` errors), `vitest` (`3/3` passing), and `tsc -b && vite build` (`1.55s`).
+- **Developer Direction, Challenge & Override**:
+  - **Rejected Lombok on Java 25**: Confirmed zero annotation-processor fragility by using native Java 25 `record` DTOs and explicit JPA entities.
+  - **Caught & resolved Maven Central coordinate mismatch**: `./mvnw.cmd test` failed because `4.2.0.RELEASE` does not exist on Maven Central (`4.2.0` is published); corrected parent POM version.
+  - **Caught & resolved PostgreSQL 19 Docker mount change**: `postgres:19-alpine` failed healthcheck on `/var/lib/postgresql/data`; inspected `docker logs`, identified Postgres 18+/19's `/var/lib/postgresql` mount requirement, and updated `docker-compose.yml`.
+  - **Caught & resolved Flyway cross-engine SQL incompatibility**: `TIMESTAMPTZ` failed under H2 PostgreSQL-compatibility integration tests; replaced with SQL-standard `TIMESTAMP WITH TIME ZONE` so identical Flyway migrations run cleanly on both PostgreSQL 19 and H2.
+  - **Resolved local `JAVA_HOME` mismatch**: Identified stale `JAVA_HOME` (`jdk-21`) on Windows and targeted installed OpenJDK `25.0.5.1`.
 
+- **Outcome**:
+  - `protectyou-claims-db` (`postgres:19-alpine`) running healthy; Spring Boot `4.2.0` applied Flyway `V1` and `V2` on live `PostgreSQL 19.0` and returned `{"status":"UP"}` from `/actuator/health` (`1290f44`).
 
+---
 
+## Entry 4 — Phase 3: Backend Domain, Async Workers, REST API & Integration Tests
+
+**Context**: Implementing the OpenAPI 3.0.3 contract, state machine, liability exposure math, async document/repairer workers, and unit/integration tests.
+
+- **What AI Proposed**:
+  - Implemented the 6-module backend (`market`, `policy`, `claimant`, `claim`, `document`, `repairer`), RFC 7807 `GlobalExceptionHandler`, and 13 unit + `MockMvc` tests.
+  - Initial `LocalFileStorageService` used `PathResource`, and initial `ClaimWorkbenchIntegrationTest` extracted created IDs via greedy regex `.*"id":(\d+).*`.
+
+- **Developer Direction, Challenge & Override**:
+  - **Enforced Spring AOP `@Async` + transaction-commit safety**: Separated `DocumentScanWorker` and `RepairerDispatchWorker` into dedicated beans triggered via `TransactionSynchronizationManager.afterCommit()` so async threads never bypass proxies or read uncommitted rows.
+  - **Eliminated `open-in-view` N+1 / lazy-load risks**: Added `@EntityGraph` hydration on `ClaimRepository` queries.
+  - **Fixed deprecation & test bug**: Replaced deprecated `PathResource` with `FileSystemResource` (zero Java 25 compiler warnings) and replaced greedy regex in `ClaimWorkbenchIntegrationTest` after it matched nested `policy.id` (`404` test failure caught on first run).
+
+- **Outcome**:
+  - All `13/13` unit and `MockMvc` integration tests passed with zero warnings; live probe against PostgreSQL 19 verified `/api/v1/workbench/summary`, `/api/v1/claims?marketCode=UK`, and `/v3/api-docs` (`200 OK`) (`66e7344`).
+
+---
+
+## Entry 5 — Phase 4: Frontend Scaffolding (`create-vite`, `shadcn/ui`, RTK Query, RHF + Zod)
+
+**Context**: Setting up the Vite + React 19 + TypeScript + `shadcn/ui` frontend workspace and typed state/validation layer.
+
+- **What AI Proposed**:
+  - Initially wrote `frontend/package.json`, `tsconfig.json`, and `vite.config.ts` manually instead of invoking the official `create-vite` CLI.
+
+- **Developer Direction, Challenge & Override**:
+  - **Rejected manual starter creation (Developer Override)**: Developer explicitly interrupted and instructed AI to use the standard `create-vite` CLI workflow (`npx create-vite@latest frontend --template react-ts`), then add `shadcn/ui` cleanly via `npx shadcn@latest init` and `npx shadcn@latest add`.
+  - **Caught TypeScript 7.0.2 & `shadcn` CLI compatibility issues**:
+    - Removed `typescript-eslint` peer conflict by adopting `create-vite`'s native `oxlint` (`1.97.0`) alongside TypeScript `7.0.2`.
+    - Removed deprecated `baseUrl` (`TS5102` in TypeScript 7.0) and switched `vite.config.ts` from `__dirname` to `import.meta.dirname`.
+    - Fixed `shadcn@4.24.1`-generated `"cn"` imports across `src/components/ui/*.tsx`, removed Next.js `next-themes` from `sonner.tsx`, and removed unused `React` import in `scroll-area.tsx`.
+
+- **Outcome**:
+  - Official Vite `8.4.4` + React `19.3.1` + `shadcn/ui` (`base-nova`, 22 primitives) + RTK Query (`claimsApi.ts`) + React Hook Form + Zod (`claimSchemas.ts`) foundation passing `oxlint` (`0` errors), `vitest` (`3/3`), and `tsc -b && vite build` (`1.55s`) (`8420230`).
