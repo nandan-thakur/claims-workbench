@@ -13,9 +13,9 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 5 ✅ — Frontend Claims Workbench UI**: Multi-pane workbench shell, market switcher, FNOL intake drawer, claim detail & status transitions, coverage/exposure inspector, document upload & scan polling, and repairer dispatch (`549722a`).
 - **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows (`29cc3b2`).
 - **Phase 7 ✅ — Cross-Platform Scripts, Empty-First Seed SQL & Spring Security RBAC**: Added `scripts/run-mvnw.mjs` & `scripts/dev-all.mjs`, moved demo seed into on-demand `db/seed/demo_seed.sql`, added stateless JWT auth (`ADMIN` & `ADJUSTER` roles), admin adjuster management/impersonation/credential reset, row-level claim RBAC, and `15/15` passing backend tests (`9696b50`).
-- **Phase 8 ✅ — Frontend Empty-First Bootstrap, Auth & Role-Aware Panels**: Built `BootstrapWelcomeScreen`, `LoginScreen`, `ProfileDialog` (with password rotation), `AdminAdjustersPanel` (view/create adjusters, share reviewer credentials, "Log In as Adjuster" impersonation), Admin adjuster filtering in `FilterBar`, JWT-authenticated Blob document downloads, and `13/13` passing Vitest tests (`9e238b9`).
-- **Phase 9 (Next)**: Live RBAC E2E browser verification + fresh screenshots into `docs/screenshots/`.
-- **Phase 10 (Planned)**: GitHub Pages `docs/index.html` portal, `WALKTHROUGH_NOTES.md`, and merge to `main`.
+- **Phase 8 ✅ — Frontend Empty-First Bootstrap, Auth & Role-Aware Panels**: Built `BootstrapWelcomeScreen`, `LoginScreen`, `ProfileDialog` (with password rotation), `AdminAdjustersPanel` (view/create adjusters, share reviewer credentials, "Log In as Adjuster" impersonation), Admin adjuster filtering in `FilterBar`, JWT-authenticated Blob document downloads, and post-phase edge-case fixes (`9e238b9`, `31a92c9`, `92185cc`).
+- **Phase 9 ✅ — Live RBAC E2E Browser Verification & Fresh Screenshots**: Verified empty-first `db:reset` onboarding → `demo_seed.sql` → Admin Console & FilterBar adjuster filter → `ProfileDialog` global scope → `Adjusters & Access` credential sharing & Sarah Chen impersonation (`0` console errors, `0` HTTP `>= 400` errors after `resetApiState()` fix) → manual adjuster login, captured 6 screenshots in `docs/screenshots/`, and confirmed `15/15` backend tests + `13/13` Vitest tests + `0` `oxlint` errors + `vite build`.
+- **Phase 10 (Next)**: GitHub Pages `docs/index.html` portal, `WALKTHROUGH_NOTES.md`, and merge to `main`.
 
 ---
 
@@ -72,6 +72,7 @@ claims-workbench/
     ├── TECH_STACK_AND_LIBRARIES.md # Starter vs added libraries & rationale (backend/frontend)
     ├── contracts/
     │   └── openapi.yaml         # Shared REST API contract (OpenAPI 3.0.3)
+    ├── screenshots/             # Verified E2E RBAC & workbench screenshots (01..06 PNGs)
     └── adr/                     # Architecture Decision Records (ADR-001 to ADR-005)
 ```
 

@@ -11,7 +11,7 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 - `docs/` — Single source of truth for all project documentation:
   - `docs/contracts/openapi.yaml` — OpenAPI 3.0.3 API contract between frontend and backend.
   - `docs/ARCHITECTURE.md` — Domain model, state machine, sync/async boundaries, and failure modes.
-  - `docs/adr/` — Architecture Decision Records (`ADR-001` through `ADR-004`).
+  - `docs/adr/` — Architecture Decision Records (`ADR-001` through `ADR-005`).
   - `docs/ROADMAP.md` — Prioritized backlog, phase status, and known sprint trade-offs.
   - `docs/TECH_STACK_AND_LIBRARIES.md` — Complete inventory of starter vs. added backend/frontend libraries and rationale.
   - `docs/AI_WORKING_JOURNAL.md` — Mandatory log of AI proposals vs. developer direction, challenges, overrides, and outcomes.
@@ -64,7 +64,7 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
   - Use semantic design tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, `border-border`, `text-destructive`), `flex`/`grid` with `gap-*` (never `space-x-*`/`space-y-*`), `size-*` for equal dimensions, `cn()` from `@/lib/utils`, and `FieldGroup` + `Field` for forms.
   - Always include `DialogTitle`/`AlertDialogTitle` (use `sr-only` if hidden) and `TabsTrigger` inside `TabsList`.
 - **Resilience & State**:
-  - Use **RTK Query** (`claimsApi.ts` + tag invalidation) for server state and caching, paired with `authSlice.ts` (JWT `sessionStorage` persistence + `adminBackup` impersonation restore) and `workbenchSlice.ts` for UI filters/selection. Note: `claimsApi.ts` resolves `http://localhost:5173/api/v1` when `import.meta.env.MODE === 'test'` so Node `undici` `Request` inside Vitest parses URLs cleanly, and attaches `Authorization: Bearer` headers via `prepareHeaders`.
+  - Use **RTK Query** (`claimsApi.ts` + tag invalidation) for server state and caching, paired with `authSlice.ts` (JWT `sessionStorage` persistence + `adminBackup` impersonation restore) and `workbenchSlice.ts` for UI filters/selection. Clear `selectedClaimId`, reset filters, and call `claimsApi.util.resetApiState()` on logout, impersonation (`AdminAdjustersPanel.tsx`), and return-to-admin (`App.tsx`) to prevent cross-role cache leaks or spurious `403` detail fetches. Note: `claimsApi.ts` resolves `http://localhost:5173/api/v1` when `import.meta.env.MODE === 'test'` so Node `undici` `Request` inside Vitest parses URLs cleanly, and attaches `Authorization: Bearer` headers via `prepareHeaders`.
   - Protected binary downloads (`DocumentsTab.tsx`) fetch with the Bearer token into a `Blob` object URL rather than plain `<a href>` navigation.
   - Use **React Hook Form + Zod** (`@hookform/resolvers/zod`, schemas in `src/schemas/claimSchemas.ts`) for all form validation; prefer `z.number()` + `{ valueAsNumber: true }` over `z.coerce.number()` to avoid `unknown` input-type drift under TypeScript 7.
   - Surface `409 Conflict` stale-version errors explicitly with a recovery action to refresh the latest claim.

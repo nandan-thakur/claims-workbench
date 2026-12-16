@@ -12,8 +12,9 @@ Within a 2–3 hour sprint window, work is sequenced strictly around the highest
    - [x] Interactive Adjuster Workbench UI components (`CaseloadQueue`, `ClaimDetailPane`, `ExposureMeterCard`, `DocumentsTab`, `RepairerCommsTab`, `NewClaimModal`) & Vitest component tests (`7/7`). *(Phase 5)*
    - [x] Full-stack E2E browser verification across all workflows & hardening fixes (open-claims-first sorting, FNOL auto-selection, readable Base UI labels, `nativeButton={false}`). *(Phase 6)*
    - [x] Cross-platform scripts (`scripts/run-mvnw.mjs`, `scripts/dev-all.mjs`), empty-first seed SQL (`demo_seed.sql`), and Spring Security 7 stateless JWT RBAC (`ADMIN` & `ADJUSTER`). *(Phase 7)*
-   - [x] Frontend empty-first bootstrap screen, Login & Profile dialogs, Admin Adjusters panel & scoped Adjuster panel (`11/11` Vitest tests). *(Phase 8)*
-   - [ ] RBAC E2E verification + fresh screenshots + GitHub Pages `docs/index.html` portal & merge to `main`. *(Phases 9–10 — Next)*
+   - [x] Frontend empty-first bootstrap screen, Login & Profile dialogs, Admin Adjusters panel, FilterBar adjuster filtering & scoped Adjuster panel (`13/13` Vitest tests). *(Phase 8 + post-phase fixes)*
+   - [x] Live RBAC E2E browser verification against PostgreSQL 19 (empty bootstrap, Admin global scope, impersonation, manual adjuster login, `0` console/`>= 400` errors) + 6 screenshots in `docs/screenshots/`. *(Phase 9)*
+   - [ ] GitHub Pages `docs/index.html` portal, `WALKTHROUGH_NOTES.md`, final build/test verification & merge to `main`. *(Phase 10 — Next)*
 
 2. **P1 — Hardening & Operational Polish (If Given 1–2 More Days)**
    - **External Enterprise IdP (OIDC/Entra ID) & Dual-Control Supervisor Approval**: Upgrade local BCrypt/JWT issuer to enterprise OIDC federation and require supervisor sign-off when `overLimitWarning = true`.

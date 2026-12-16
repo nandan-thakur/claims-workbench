@@ -190,5 +190,22 @@
 - **Outcome**:
   - `backend:test` (`15/15` passing, including `SecurityAndBootstrapIntegrationTest` combined `adjuster + marketCode` summary test), `oxlint` (`0` errors, `4` pre-existing `shadcn/ui` warnings), `vitest --run` (`4` files, `13/13` passing including `ProfileDialog` global-scope & detail-sync tests), and `tsc -b && vite build` (`1.02s`).
 
+---
+
+## Entry 11 — Phase 9: Live RBAC E2E Browser Verification, Impersonation Transition Polish & Screenshots
+
+**Context**: Reset PostgreSQL 19 via `npm run db:reset`, booted the full stack (`npm run dev`), verified every RBAC, bootstrap, filter, and manual login flow live in a `1440x900` Chromium session on `http://localhost:5173`, captured 6 milestone screenshots into `docs/screenshots/`, and synced project documentation.
+
+- **What AI Proposed**:
+  - Initially planned to treat the browser walkthrough purely as read-only verification assuming `invalidateTags` during Admin-to-Adjuster impersonation cleanly transitioned UI state without extra errors.
+
+- **Developer Direction, Challenge & Override**:
+  - **Eliminated Cross-Role `403` Transition Flash**: The live E2E run detected a single HTTP `403 Forbidden` on `GET /api/v1/claims/4` when Admin switched from a filtered Marcus Vance view into Sarah Chen's impersonated session via `invalidateTags` before `selectedClaimId` cleared. Updated `AdminAdjustersPanel.handleImpersonate` and `App.handleReturnToAdmin` to dispatch `setSelectedClaimId(null)`, `resetFilters()`, and `claimsApi.util.resetApiState()` on role switch — verified in browser with **0 HTTP errors (`>= 400`)** across all 50 requests and **0 console errors**.
+  - **Aligned Impersonation Banner Button on Desktop**: Visual inspection of `05-adjuster-panel.png` showed `"Return to Admin"` wrapping onto a second row because shadcn `Alert` spans full width (`w-full`) by default. Added `w-auto min-w-0 flex-1` on `Alert` and `shrink-0` on the button so the banner stays crisp on one horizontal row at `1440px`, then recaptured `05-adjuster-panel.png`.
+
+- **Outcome**:
+  - Live PostgreSQL 19 + Spring Boot `4.2.0` + Vite `8.4.4` browser verification passed all 10 milestones: empty landing (`01-empty-bootstrap.png`), `demo_seed.sql` Admin credentials (`02-admin-credentials.png`), Admin workbench & FilterBar adjuster filter + global `ProfileDialog` (`03-admin-workbench.png`), Adjusters & Access (`04-admin-adjusters.png`), impersonated Sarah Chen panel (`05-adjuster-panel.png`), Profile & Access Scope (`06-profile-dialog.png`), plus manual `sarah.chen` login without Admin controls.
+  - Final checks after polish edits: `npm run backend:test` (`15/15` passing in `18.167 s`), `npm run frontend:lint` (`0` errors), `npm run frontend:test` (`4` files, `13/13` passing), and `npm run frontend:build` (`964 ms`).
+
 
 

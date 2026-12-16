@@ -44,6 +44,7 @@ import {
   useImpersonateAdjusterMutation,
   useResetAdjusterPasswordMutation,
 } from '@/store/claimsApi';
+import { resetFilters, setSelectedClaimId } from '@/store/workbenchSlice';
 import { useAppDispatch } from '@/store/hooks';
 import type { IssuedCredentialDto } from '@/types/claims';
 import { formatCurrency } from '@/utils/formatters';
@@ -105,8 +106,10 @@ export function AdminAdjustersPanel({ onSwitchedToAdjuster }: AdminAdjustersPane
   const handleImpersonate = async (userId: number) => {
     try {
       const auth = await impersonate(userId).unwrap();
+      dispatch(setSelectedClaimId(null));
+      dispatch(resetFilters());
       dispatch(startImpersonation(auth));
-      dispatch(claimsApi.util.invalidateTags(['Summary', 'Claims', 'Claim', 'ReferenceData']));
+      dispatch(claimsApi.util.resetApiState());
       toast.success(`Switched to ${auth.user.fullName}'s Adjuster Panel`);
       onSwitchedToAdjuster();
     } catch (err) {

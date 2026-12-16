@@ -141,10 +141,10 @@ export function App() {
   };
 
   const handleReturnToAdmin = () => {
-    dispatch(returnToAdmin());
     dispatch(setSelectedClaimId(null));
     dispatch(resetFilters());
-    dispatch(claimsApi.util.invalidateTags(['Summary', 'Claims', 'Claim', 'ReferenceData', 'Adjusters']));
+    dispatch(returnToAdmin());
+    dispatch(claimsApi.util.resetApiState());
     setAdminView('adjusters');
     toast.success('Returned to Admin Console');
   };
@@ -183,14 +183,14 @@ export function App() {
       {(user?.impersonatedBy || adminBackup) && (
         <div className="border-b bg-accent/70 px-4 py-2 lg:px-6">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
-            <Alert className="border-0 bg-transparent p-0 flex items-center gap-2">
+            <Alert className="w-auto min-w-0 flex-1 border-0 bg-transparent p-0">
               <ShieldAlertIcon className="size-4 text-primary" />
               <AlertDescription className="text-xs font-medium text-foreground">
                 Admin Impersonation Active: viewing <strong>{user?.fullName}</strong>&apos;s scoped Adjuster Panel (claims owned by other adjusters are blocked by RBAC).
               </AlertDescription>
             </Alert>
             {adminBackup && (
-              <Button size="xs" variant="outline" onClick={handleReturnToAdmin}>
+              <Button size="xs" variant="outline" className="shrink-0" onClick={handleReturnToAdmin}>
                 <ArrowLeftIcon data-icon="inline-start" />
                 Return to Admin
               </Button>
