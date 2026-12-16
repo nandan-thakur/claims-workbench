@@ -14,8 +14,8 @@ The workbench integrates fast relational claim mutations with slower I/O and ext
    - Claim status transitions, liability exposure updates, and repairer assignment (`PATCH`).
    - All `PATCH` endpoints enforce **optimistic locking via `@Version`**; stale versions fail fast with **HTTP `409 Conflict`** RFC 7807 `ProblemDetail` carrying `currentVersion` and `currentStatus`.
 2. **Asynchronous Operations**:
-   - **Document Upload (`202 Accepted`)**: File bytes and `ClaimDocument` (`SCANNING`) + `ClaimEvent` are persisted atomically; virus/metadata scanning runs via `@Async` transitioning to `VERIFIED` or `QUARANTINED`.
-   - **Partner Repairer Messaging (`202 Accepted`)**: Uses a **Transactional Outbox** pattern—`RepairerMessage` (`QUEUED`) and `ClaimEvent` commit atomically before an `@Async` worker dispatches (`DISPATCHED` → `DELIVERED` or `FAILED`). Failed messages expose `lastError`, `attemptCount`, and a manual `Retry` action.
+   - **Document Upload (`202 Accepted`)**: File bytes and `ClaimDocument` (`SCANNING`) + `ClaimEvent` are persisted atomically; `DocumentScanWorker` (`@Async`, triggered via `TransactionSynchronizationManager.afterCommit()`) transitions to `VERIFIED` or `QUARANTINED`.
+   - **Partner Repairer Messaging (`202 Accepted`)**: Uses a **Transactional Outbox** pattern—`RepairerMessage` (`QUEUED`) and `ClaimEvent` commit atomically before `RepairerDispatchWorker` (`@Async`, triggered via `afterCommit()`) dispatches (`DISPATCHED` → `DELIVERED` or `FAILED`). Failed messages expose `lastError`, `attemptCount`, and a manual `Retry` action.
 
 ## Alternatives Considered
 

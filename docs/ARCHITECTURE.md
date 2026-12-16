@@ -57,7 +57,7 @@ stateDiagram-v2
 ```
 
 Terminal / guarded rules:
-- Invalid transitions return HTTP `422 Unprocessable Entity` via RFC 7807 `ProblemDetail`.
+- Invalid transitions return HTTP `422 Unprocessable Content` (`HttpStatus.UNPROCESSABLE_CONTENT` in Spring Framework 7) via RFC 7807 `ProblemDetail`.
 - Reopening from `CLOSED` or rejecting a claim requires a non-blank `reason`.
 
 ---
@@ -75,6 +75,27 @@ Terminal / guarded rules:
 
 ## 5. Failure Modes & Resilience
 
-- **Stale Data / Concurrent Edits**: Every mutable claim update requires the client's `version`. On mismatch, JPA `@Version` triggers an HTTP `409 Conflict` `ProblemDetail` payload containing `currentVersion` and `currentStatus` so the UI prompts the adjuster to refresh rather than silently clobbering changes.
-- **Partial Writes**: Status changes, reserve updates, document metadata creation, and repairer outbox inserts all execute inside `@Transactional` boundaries paired with immutable `ClaimEvent` inserts. On document upload, if disk persistence fails, the transaction rolls back; if DB commit fails, orphan file cleanup executes.
-- **Slow or Failing Downstream Partners**: Partner repairer dispatch runs asynchronously (`@Async`). Failures transition the message to `FAILED` with `lastError` and `attemptCount` recorded, surfacing a `Retry` action in the workbench UI.
+- **Stale Data / Concurrent Edits**: Every mutable claim update requires the client's `version`. On mismatch, explicit version checks + JPA `@Version` trigger an HTTP `409 Conflict` `ProblemDetail` payload containing `currentVersion` and `currentStatus` so the UI prompts the adjuster to refresh rather than silently clobbering changes.
+- **Partial Writes**: Status changes, reserve updates, document metadata creation, and repairer outbox inserts all execute inside `@Transactional` boundaries paired with immutable `ClaimEvent` inserts. `@Async` workers (`DocumentScanWorker`, `RepairerDispatchWorker`) live in separate Spring beans triggered via `TransactionSynchronizationManager.afterCommit()` so background threads never read uncommitted data. On document upload, if disk persistence fails, the transaction rolls back; if DB commit fails, orphan file cleanup executes.
+- **Slow or Failing Downstream Partners**: Partner repairer dispatch runs asynchronously (`@Async` with `claimsAsyncExecutor`). Failures transition the message to `FAILED` with `lastError` and `attemptCount` recorded, surfacing a `Retry` action in the workbench UI.
+
+---
+
+## 6. Frontend Application Architecture (`frontend/`)
+
+- **UI System**: `shadcn/ui` (`base-nova` / Base UI primitives) styled with Tailwind CSS v4 semantic tokens in `src/index.css`.
+- **Server Cache, Auth & UI State**: Unified Redux Toolkit store (`src/store/store.ts`) combining **RTK Query** (`claimsApi.ts` with Bearer JWT header injection, auto-logout on `401`, and tag invalidation), `authSlice.ts` (`sessionStorage` session + `adminBackup` impersonation state), and `workbenchSlice.ts`.
+- **Role-Aware Views**:
+  - Unseeded DB renders `BootstrapWelcomeScreen` (with **"Load Initial Demo Data"** and one-time Admin credentials display).
+  - Unauthenticated seeded DB renders `LoginScreen`.
+  - `ADMIN` accesses all claims, claim adjuster reassignment, and `AdminAdjustersPanel` (inspect adjusters, issue shareable reviewer credentials, or **Log In as Adjuster**).
+  - `ADJUSTER` sees a dedicated scoped **Adjuster Panel** + `ProfileDialog` (with password rotation).
+- **Validation**: Schema-first client validation via **React Hook Form + Zod** (`claimSchemas.ts`, `authSchemas.ts`).
+
+---
+
+## 7. Security, Empty-First Bootstrap & RBAC Architecture
+
+- **Empty-First Startup**: Flyway creates tables (`V1__init_schema.sql`, `V2__security_users.sql`) with zero seed rows. `POST /api/v1/bootstrap/seed-demo` atomically runs `db/seed/demo_seed.sql` and creates 1 `ADMIN` + 2 `ADJUSTER` accounts (`Sarah Chen`, `Marcus Vance`), returning one-time Admin credentials (`409 Conflict` if invoked again).
+- **Stateless JWT RBAC**: `POST /api/v1/auth/login` issues an HS256 JWT (`NimbusJwtEncoder`) with `role`, `fullName`, `assignedMarkets`, and optional `impersonatedBy`.
+- **Row-Level Isolation**: `CurrentUserService.ensureClaimAccess(claim)` enforces that `ADJUSTER` users can only read/mutate claims assigned to them (`403 Forbidden` otherwise), while `ADMIN` users have full access, `/api/v1/admin/**` adjuster management, credential reset, impersonation, and claim reassignment (`PATCH /api/v1/claims/{claimId}/adjuster`).

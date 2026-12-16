@@ -11,6 +11,12 @@ servers:
     description: Local Spring Boot development server
 
 tags:
+  - name: Bootstrap
+    description: Empty-first demo database initialization
+  - name: Auth
+    description: Stateless JWT authentication and profile management
+  - name: Admin
+    description: Admin-only adjuster provisioning, credential reset, and impersonation
   - name: Workbench
     description: Caseload KPI aggregation and reference data
   - name: Claims
@@ -20,7 +26,153 @@ tags:
   - name: Repairer Comms
     description: Transactional outbox messaging with partner repairers
 
+security:
+  - bearerAuth: []
+
 paths:
+  /api/v1/bootstrap/status:
+    get:
+      tags: [Bootstrap]
+      security: []
+      summary: Check whether initial demo data and users have been seeded
+      responses:
+        '200':
+          description: Bootstrap status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootstrapStatusDto'
+
+  /api/v1/bootstrap/seed-demo:
+    post:
+      tags: [Bootstrap]
+      security: []
+      summary: Load demo SQL dataset and create 1 Admin + 2 Adjuster accounts (empty DB only)
+      responses:
+        '201':
+          description: Demo data seeded and one-time Admin credentials issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeedDemoResponse'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Authenticate with username or email and password to receive a Bearer JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Return current authenticated user profile and impersonation context
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileDto'
+
+  /api/v1/auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Update current user password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password updated
+
+  /api/v1/admin/adjusters:
+    get:
+      tags: [Admin]
+      summary: List all adjusters with caseload metrics (ADMIN only)
+      responses:
+        '200':
+          description: Adjuster summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdjusterSummaryDto'
+    post:
+      tags: [Admin]
+      summary: Provision a new adjuster account with a one-time temporary password (ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAdjusterRequest'
+      responses:
+        '201':
+          description: Created adjuster credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedCredentialDto'
+
+  /api/v1/admin/adjusters/{userId}/reset-password:
+    post:
+      tags: [Admin]
+      summary: Rotate an adjuster password and issue a one-time credential bundle (ADMIN only)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Issued temporary credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedCredentialDto'
+
+  /api/v1/admin/impersonate/{userId}:
+    post:
+      tags: [Admin]
+      summary: Issue a scoped adjuster JWT carrying impersonatedBy for Admin evaluation (ADMIN only)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Scoped adjuster session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+
   /api/v1/workbench/summary:
     get:
       tags: [Workbench]
@@ -813,3 +965,149 @@ components:
           type: string
         body:
           type: string
+
+    UserRole:
+      type: string
+      enum: [ADMIN, ADJUSTER]
+
+    BootstrapStatusDto:
+      type: object
+      properties:
+        initialized:
+          type: boolean
+        userCount:
+          type: integer
+          format: int64
+        claimCount:
+          type: integer
+          format: int64
+
+    IssuedCredentialDto:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        temporaryPassword:
+          type: string
+
+    SeedDemoResponse:
+      type: object
+      properties:
+        initialized:
+          type: boolean
+        adminCredentials:
+          $ref: '#/components/schemas/IssuedCredentialDto'
+        adjusterCount:
+          type: integer
+        seededClaimCount:
+          type: integer
+          format: int64
+
+    LoginRequest:
+      type: object
+      required: [usernameOrEmail, password]
+      properties:
+        usernameOrEmail:
+          type: string
+        password:
+          type: string
+
+    UserProfileDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        assignedMarkets:
+          type: array
+          items:
+            type: string
+        impersonatedBy:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresInSeconds:
+          type: integer
+          format: int64
+        user:
+          $ref: '#/components/schemas/UserProfileDto'
+
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+
+    AdjusterSummaryDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        assignedMarkets:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        openClaimsCount:
+          type: integer
+          format: int64
+        slaBreachedCount:
+          type: integer
+          format: int64
+        totalNetExposureUsd:
+          type: number
+
+    CreateAdjusterRequest:
+      type: object
+      required: [username, email, fullName]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        assignedMarkets:
+          type: string
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
