@@ -39,9 +39,21 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { statusTransitionSchema, type StatusTransitionFormValues } from '@/schemas/claimSchemas';
-import { extractProblemDetail, useUpdateClaimStatusMutation } from '@/store/claimsApi';
+import {
+  extractProblemDetail,
+  useReassignClaimAdjusterMutation,
+  useUpdateClaimStatusMutation,
+} from '@/store/claimsApi';
 import type { ClaimDetailDto, ClaimStatus, ProblemDetail, RepairerDto } from '@/types/claims';
 import { formatCurrency, formatDateTime, formatSlaCountdown, formatStatusLabel } from '@/utils/formatters';
 import { DocumentsTab } from './DocumentsTab';
@@ -52,6 +64,8 @@ import { TimelineAuditTab } from './TimelineAuditTab';
 interface ClaimDetailPaneProps {
   claim?: ClaimDetailDto;
   repairers: RepairerDto[];
+  adjusters?: string[];
+  isAdmin?: boolean;
   actorName: string;
   isLoading: boolean;
   onRefresh: () => void;
@@ -60,6 +74,8 @@ interface ClaimDetailPaneProps {
 export function ClaimDetailPane({
   claim,
   repairers,
+  adjusters = [],
+  isAdmin = false,
   actorName,
   isLoading,
   onRefresh,
@@ -68,6 +84,7 @@ export function ClaimDetailPane({
   const [pendingTargetStatus, setPendingTargetStatus] = useState<ClaimStatus | null>(null);
 
   const [updateStatus, { isLoading: isTransitioning }] = useUpdateClaimStatusMutation();
+  const [reassignAdjuster, { isLoading: isReassigning }] = useReassignClaimAdjusterMutation();
 
   const {
     register,
@@ -115,6 +132,25 @@ export function ClaimDetailPane({
   const openTransitionDialog = (target: ClaimStatus) => {
     reset({ reason: '' });
     setPendingTargetStatus(target);
+  };
+
+  const handleReassignAdjuster = async (nextAdjuster: string | null) => {
+    if (!nextAdjuster || nextAdjuster === claim.assignedAdjuster) return;
+    try {
+      await reassignAdjuster({
+        claimId: claim.id,
+        assignedAdjuster: nextAdjuster,
+        version: claim.version,
+      }).unwrap();
+      toast.success(`Reassigned claim to ${nextAdjuster}`);
+    } catch (err) {
+      const problem = extractProblemDetail(err);
+      if (problem?.status === 409) {
+        setConflictProblem(problem);
+        return;
+      }
+      toast.error(problem?.detail ?? 'Failed to reassign adjuster');
+    }
   };
 
   const handleConfirmTransition = async (values: StatusTransitionFormValues) => {
@@ -326,13 +362,38 @@ export function ClaimDetailPane({
                     {formatCurrency(claim.policy.deductible, claim.currency)}
                   </div>
                 </div>
-                <div className="col-span-2">
-                  <span className="text-muted-foreground">Partner Repairer</span>
-                  <div className="font-medium text-sm">
-                    {claim.assignedRepairer
-                      ? `${claim.assignedRepairer.name} (${claim.assignedRepairer.specialty})`
-                      : 'Unassigned — assign in Repairer Comms tab'}
+                <div className="col-span-2 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-muted-foreground">Partner Repairer</span>
+                    <div className="font-medium text-sm">
+                      {claim.assignedRepairer
+                        ? `${claim.assignedRepairer.name} (${claim.assignedRepairer.specialty})`
+                        : 'Unassigned — assign in Repairer Comms tab'}
+                    </div>
                   </div>
+                  {isAdmin && adjusters.length > 0 && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-muted-foreground">Reassign Adjuster</span>
+                      <Select
+                        value={claim.assignedAdjuster}
+                        disabled={isReassigning}
+                        onValueChange={(val) => void handleReassignAdjuster(val)}
+                      >
+                        <SelectTrigger size="sm" aria-label="Reassign adjuster" className="w-[180px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {adjusters.map((name) => (
+                              <SelectItem key={name} value={name}>
+                                {name}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

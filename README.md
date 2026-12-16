@@ -11,9 +11,10 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 - **Phase 3 ✅ — Backend Domain, Async Workers, REST API & Tests**: Full OpenAPI REST endpoints, state machine, exposure calculator, `@Version` optimistic locking, `@Async` document scan & repairer outbox workers, and `13/13` passing unit/MockMvc tests (`66e7344`).
 - **Phase 4 ✅ — Frontend Foundation**: Official `create-vite` (`react-ts`) scaffold, `shadcn/ui` (`base-nova`, 22 primitives), Redux Toolkit (RTK Query), React Hook Form + Zod, and Vitest (`3/3` passing) + `tsc -b && vite build` (`8420230`).
 - **Phase 6 ✅ — Full-Stack E2E Browser Verification & Hardening**: Verified live PostgreSQL 19 + Spring Boot 4.2.0 + Vite flows (`29cc3b2`).
-- **Phase 7 ✅ — Cross-Platform Scripts, Empty-First Seed SQL & Spring Security RBAC**: Added `scripts/run-mvnw.mjs` & `scripts/dev-all.mjs`, moved demo seed into on-demand `db/seed/demo_seed.sql` (`GET /api/v1/bootstrap/status`, `POST /api/v1/bootstrap/seed-demo`), added stateless JWT auth (`ADMIN` & `ADJUSTER` roles), admin adjuster management/impersonation/credential reset, row-level claim RBAC, and `15/15` passing backend tests.
-- **Phase 8 (Next)**: Frontend onboarding empty state, Login & Profile UI, Admin Adjusters panel, and scoped Adjuster panel.
-- **Phases 9–10 (Planned)**: RBAC E2E verification + fresh screenshots, and GitHub Pages `docs/index.html` portal.
+- **Phase 7 ✅ — Cross-Platform Scripts, Empty-First Seed SQL & Spring Security RBAC**: Added `scripts/run-mvnw.mjs` & `scripts/dev-all.mjs`, moved demo seed into on-demand `db/seed/demo_seed.sql`, added stateless JWT auth (`ADMIN` & `ADJUSTER` roles), admin adjuster management/impersonation/credential reset, row-level claim RBAC, and `15/15` passing backend tests (`9696b50`).
+- **Phase 8 ✅ — Frontend Empty-First Bootstrap, Auth & Role-Aware Panels**: Built `BootstrapWelcomeScreen`, `LoginScreen`, `ProfileDialog` (with password rotation), `AdminAdjustersPanel` (view/create adjusters, share reviewer credentials, "Log In as Adjuster" impersonation), JWT-authenticated Blob document downloads, and `11/11` passing Vitest tests (`oxlint` `0` errors, Vite build `1.29s`).
+- **Phase 9 (Next)**: Live RBAC E2E browser verification + fresh screenshots into `docs/screenshots/`.
+- **Phase 10 (Planned)**: GitHub Pages `docs/index.html` portal, `WALKTHROUGH_NOTES.md`, and merge to `main`.
 
 ---
 
@@ -52,14 +53,16 @@ claims-workbench/
 │   └── src/
 │       ├── components/
 │       │   ├── ui/              # 22 shadcn/ui primitives (Base UI)
+│       │   ├── admin/           # AdminAdjustersPanel (manage/impersonate/share credentials)
+│       │   ├── auth/            # BootstrapWelcomeScreen, LoginScreen, ProfileDialog
 │       │   ├── layout/          # TopHeaderBar, CaseloadKpiStrip
 │       │   ├── queue/           # FilterBar, CaseloadQueue
 │       │   └── detail/          # ClaimDetailPane, ExposureMeterCard, TimelineAuditTab, DocumentsTab, RepairerCommsTab, NewClaimModal
-│       ├── schemas/             # Zod validation schemas
-│       ├── store/               # Redux store, workbenchSlice, claimsApi (RTK Query)
+│       ├── schemas/             # Zod validation schemas (claimSchemas, authSchemas)
+│       ├── store/               # Redux store, authSlice, workbenchSlice, claimsApi (RTK Query)
 │       ├── types/               # OpenAPI-aligned TypeScript types
 │       ├── utils/               # Multi-currency, date & SLA formatters
-│       └── __tests__/           # Vitest unit & component tests (7 tests)
+│       └── __tests__/           # Vitest unit & component tests (11 tests)
 └── docs/
     ├── ARCHITECTURE.md          # Domain model, sync/async flows & failure handling
     ├── AI_WORKING_JOURNAL.md    # Mandatory log of AI proposals vs developer overrides

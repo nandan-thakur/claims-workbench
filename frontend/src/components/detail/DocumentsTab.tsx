@@ -44,6 +44,7 @@ import {
   useDeleteDocumentMutation,
   useUploadDocumentMutation,
 } from '@/store/claimsApi';
+import { useAppSelector } from '@/store/hooks';
 import type { ClaimDocumentDto, DocumentCategory } from '@/types/claims';
 import { formatBytes, formatDateTime } from '@/utils/formatters';
 
@@ -66,9 +67,36 @@ export function DocumentsTab({ claimId, documents, actorName }: DocumentsTabProp
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [category, setCategory] = useState<DocumentCategory>('ESTIMATE');
   const [isDragging, setIsDragging] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   const [uploadDocument, { isLoading: isUploading }] = useUploadDocumentMutation();
   const [deleteDocument, { isLoading: isDeleting }] = useDeleteDocumentMutation();
+
+  const handleDownload = async (doc: ClaimDocumentDto) => {
+    setDownloadingId(doc.id);
+    try {
+      const response = await fetch(`/api/v1/claims/${claimId}/documents/${doc.id}/download`, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = doc.fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      toast.error(`Failed to download '${doc.fileName}'`);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -241,18 +269,16 @@ export function DocumentsTab({ claimId, documents, actorName }: DocumentsTabProp
 
                   {doc.scanStatus !== 'QUARANTINED' && (
                     <Button
-                      nativeButton={false}
                       variant="outline"
                       size="sm"
-                      render={
-                        <a
-                          href={`/api/v1/claims/${claimId}/documents/${doc.id}/download`}
-                          target="_blank"
-                          rel="noreferrer"
-                        />
-                      }
+                      disabled={downloadingId === doc.id}
+                      onClick={() => void handleDownload(doc)}
                     >
-                      <DownloadIcon data-icon="inline-start" />
+                      {downloadingId === doc.id ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <DownloadIcon data-icon="inline-start" />
+                      )}
                       Download
                     </Button>
                   )}

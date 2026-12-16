@@ -31,6 +31,8 @@ interface NewClaimModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   policies: PolicySummaryDto[];
+  adjusters: string[];
+  isAdmin: boolean;
   defaultAdjuster: string;
   onCreated: (claimId: number) => void;
 }
@@ -39,6 +41,8 @@ export function NewClaimModal({
   open,
   onOpenChange,
   policies,
+  adjusters,
+  isAdmin,
   defaultAdjuster,
   onCreated,
 }: NewClaimModalProps) {
@@ -211,11 +215,41 @@ export function NewClaimModal({
 
               <Field data-invalid={!!errors.assignedAdjuster}>
                 <FieldLabel htmlFor="assignedAdjuster">Adjuster</FieldLabel>
-                <Input
-                  id="assignedAdjuster"
-                  aria-invalid={!!errors.assignedAdjuster}
-                  {...register('assignedAdjuster')}
-                />
+                {isAdmin && adjusters.length > 0 ? (
+                  <Controller
+                    control={control}
+                    name="assignedAdjuster"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => {
+                          if (val) field.onChange(val);
+                        }}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {adjusters.map((name) => (
+                              <SelectItem key={name} value={name}>
+                                {name}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                ) : (
+                  <Input
+                    id="assignedAdjuster"
+                    readOnly
+                    className="bg-muted/50"
+                    aria-invalid={!!errors.assignedAdjuster}
+                    {...register('assignedAdjuster')}
+                  />
+                )}
                 {errors.assignedAdjuster && (
                   <FieldError>{errors.assignedAdjuster.message}</FieldError>
                 )}

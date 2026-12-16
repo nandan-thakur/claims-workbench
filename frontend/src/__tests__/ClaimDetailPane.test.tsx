@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
 import { ClaimDetailPane } from '@/components/detail/ClaimDetailPane';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import authReducer from '@/store/authSlice';
 import { claimsApi } from '@/store/claimsApi';
 import workbenchReducer from '@/store/workbenchSlice';
 import type { ClaimDetailDto } from '@/types/claims';
@@ -11,6 +12,7 @@ import type { ClaimDetailDto } from '@/types/claims';
 function createTestStore() {
   return configureStore({
     reducer: {
+      auth: authReducer,
       workbench: workbenchReducer,
       [claimsApi.reducerPath]: claimsApi.reducer,
     },

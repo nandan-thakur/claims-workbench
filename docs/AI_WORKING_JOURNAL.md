@@ -153,7 +153,24 @@
 
 - **Outcome**:
   - `15/15` backend tests passing (`SecurityAndBootstrapIntegrationTest`, `ClaimWorkbenchIntegrationTest`, `ClaimStateMachineTest`, `LiabilityExposureCalculatorTest`, `ClaimsWorkbenchBackendApplicationTests`).
-  - Verified against freshly reset `PostgreSQL 19.0`: `initialized: false` before seed → `14` claims + `admin` + `2` adjusters created on `seed-demo` → Admin JWT login → `/api/v1/admin/adjusters` returning `2` adjusters.
+  - Verified against freshly reset `PostgreSQL 19.0`: `initialized: false` before seed → `14` claims + `admin` + `2` adjusters created on `seed-demo` → Admin JWT login → `/api/v1/admin/adjusters` returning `2` adjusters (`9696b50`).
+
+---
+
+## Entry 9 — Phase 8: Frontend Bootstrap Onboarding, Role-Aware Panels & Profile UI
+
+**Context**: Implementing the empty-first onboarding UI, JWT login & profile management, Admin Adjusters management + credential sharing, and dedicated Adjuster view.
+
+- **What AI Proposed**:
+  - Initially planned to rely solely on `bootstrapStatus.initialized` to switch between `BootstrapWelcomeScreen` and `LoginScreen` and previously used `<a href="/api/.../download">` for document downloads.
+
+- **Developer Direction, Challenge & Override**:
+  - **Caught Post-Seed Unmount UX Race**: In `App.tsx`, invalidating `Bootstrap` right after `seedDemoData()` flips `bootstrapStatus.initialized` to `true`, which would immediately unmount `BootstrapWelcomeScreen` before the user could copy the one-time Admin credentials. Persisted `recentSeedAdminCredentials` in `authSlice` and kept `BootstrapWelcomeScreen` visible until the user clicks `"Log In as Admin"` or `"Enter Credentials Manually"`.
+  - **Fixed JWT Download Auth Gap**: Replaced plain `<a href>` document download links in `DocumentsTab.tsx` with authenticated `fetch(..., { headers: { Authorization: Bearer ... } })` → `Blob` download so JWT-protected downloads succeed in the browser.
+  - **Added Seamless Evaluator Impersonation Return Flow**: Stored `adminBackup` in `authSlice` (`sessionStorage`) when Admin clicks `"Log In as Adjuster"`, rendering a `"Return to Admin"` banner inside the Adjuster Panel.
+
+- **Outcome**:
+  - `oxlint` (`0` errors, `0` custom warnings), `vitest --run` (`4` files, `11/11` passing including `AuthAndAdmin.test.tsx`), and `tsc -b && vite build` (`1.29s`).
 
 
 

@@ -187,6 +187,66 @@ export interface ClaimsQueryParams {
   size?: number;
 }
 
+export type UserRole = 'ADMIN' | 'ADJUSTER';
+
+export interface BootstrapStatusDto {
+  initialized: boolean;
+  userCount: number;
+  claimCount: number;
+}
+
+export interface IssuedCredentialDto {
+  userId: number;
+  username: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  temporaryPassword: string;
+}
+
+export interface SeedDemoResponse {
+  initialized: boolean;
+  adminCredentials: IssuedCredentialDto;
+  adjusterCount: number;
+  seededClaimCount: number;
+}
+
+export interface UserProfileDto {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  assignedMarkets: string[];
+  impersonatedBy: string | null;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  expiresInSeconds: number;
+  user: UserProfileDto;
+}
+
+export interface AdjusterSummaryDto {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  assignedMarkets: string[];
+  active: boolean;
+  createdAt: string;
+  openClaimsCount: number;
+  slaBreachedCount: number;
+  totalNetExposureUsd: number;
+}
+
+export interface CreateAdjusterRequest {
+  username: string;
+  email: string;
+  fullName: string;
+  assignedMarkets?: string;
+}
+
 export interface CreateClaimRequest {
   policyId: number;
   claimantName: string;

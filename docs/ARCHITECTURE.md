@@ -84,8 +84,13 @@ Terminal / guarded rules:
 ## 6. Frontend Application Architecture (`frontend/`)
 
 - **UI System**: `shadcn/ui` (`base-nova` / Base UI primitives) styled with Tailwind CSS v4 semantic tokens in `src/index.css`.
-- **Server Cache & UI State**: Unified Redux Toolkit store (`src/store/store.ts`) combining **RTK Query** (`claimsApi.ts` with `Summary`, `Claims`, `Claim`, and `ReferenceData` cache tags) and UI filter/selection state (`workbenchSlice.ts`).
-- **Validation**: Schema-first client validation via **React Hook Form + Zod** (`src/schemas/claimSchemas.ts`) aligned with backend Jakarta Validation rules.
+- **Server Cache, Auth & UI State**: Unified Redux Toolkit store (`src/store/store.ts`) combining **RTK Query** (`claimsApi.ts` with Bearer JWT header injection, auto-logout on `401`, and tag invalidation), `authSlice.ts` (`sessionStorage` session + `adminBackup` impersonation state), and `workbenchSlice.ts`.
+- **Role-Aware Views**:
+  - Unseeded DB renders `BootstrapWelcomeScreen` (with **"Load Initial Demo Data"** and one-time Admin credentials display).
+  - Unauthenticated seeded DB renders `LoginScreen`.
+  - `ADMIN` accesses all claims, claim adjuster reassignment, and `AdminAdjustersPanel` (inspect adjusters, issue shareable reviewer credentials, or **Log In as Adjuster**).
+  - `ADJUSTER` sees a dedicated scoped **Adjuster Panel** + `ProfileDialog` (with password rotation).
+- **Validation**: Schema-first client validation via **React Hook Form + Zod** (`claimSchemas.ts`, `authSchemas.ts`).
 
 ---
 
