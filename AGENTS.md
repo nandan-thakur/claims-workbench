@@ -13,6 +13,7 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
   - `docs/ARCHITECTURE.md` — Domain model, state machine, sync/async boundaries, and failure modes.
   - `docs/adr/` — Architecture Decision Records (`ADR-001` through `ADR-004`).
   - `docs/ROADMAP.md` — Prioritized backlog, phase status, and known sprint trade-offs.
+  - `docs/TECH_STACK_AND_LIBRARIES.md` — Complete inventory of starter vs. added backend/frontend libraries and rationale.
   - `docs/AI_WORKING_JOURNAL.md` — Mandatory log of AI proposals vs. developer direction, challenges, overrides, and outcomes.
 - `backend/` — Java 25 + Spring Boot 4.2.0 modular monolith (Maven Wrapper).
 - `frontend/` — Vite 8.4 + React 19.3 + TypeScript 7.0 + Tailwind CSS v4 + `shadcn/ui` (`base-nova`) + Redux Toolkit (RTK Query) + React Hook Form + Zod.

@@ -61,6 +61,7 @@ claims-workbench/
     ├── ARCHITECTURE.md          # Domain model, sync/async flows & failure handling
     ├── AI_WORKING_JOURNAL.md    # Mandatory log of AI proposals vs developer overrides
     ├── ROADMAP.md               # Prioritized backlog, phase progress & known gaps
+    ├── TECH_STACK_AND_LIBRARIES.md # Starter vs added libraries & rationale (backend/frontend)
     ├── contracts/
     │   └── openapi.yaml         # Shared REST API contract (OpenAPI 3.0.3)
     └── adr/                     # Architecture Decision Records (ADR-001 to ADR-004)
@@ -126,4 +127,5 @@ claims-workbench/
   - [ADR-003: Vite + React + TypeScript + `shadcn/ui` + RTK Query + RHF + Zod](docs/adr/ADR-003-vite-react-typescript-workbench.md)
   - [ADR-004: Sync vs. Async Boundaries & Failure Resilience](docs/adr/ADR-004-sync-vs-async-and-failure-resilience.md)
 - **Roadmap & Known Gaps**: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- **Tech Stack & Library Inventory**: [`docs/TECH_STACK_AND_LIBRARIES.md`](docs/TECH_STACK_AND_LIBRARIES.md)
 - **AI Working Journal (Mandatory)**: [`docs/AI_WORKING_JOURNAL.md`](docs/AI_WORKING_JOURNAL.md)
