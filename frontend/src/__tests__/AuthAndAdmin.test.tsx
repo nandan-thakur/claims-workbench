@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AdminAdjustersPanel } from '@/components/admin/AdminAdjustersPanel';
 import { BootstrapWelcomeScreen } from '@/components/auth/BootstrapWelcomeScreen';
 import { LoginScreen } from '@/components/auth/LoginScreen';
+import { TopHeaderBar } from '@/components/layout/TopHeaderBar';
+import { FilterBar } from '@/components/queue/FilterBar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import authReducer, {
   logout,
@@ -203,5 +205,49 @@ describe('Auth, Bootstrap & Admin RBAC flows', () => {
     });
 
     fetchSpy.mockRestore();
+  });
+
+  it('places adjuster filter inside FilterBar for ADMIN and omits adjuster switcher from TopHeaderBar', () => {
+    const store = createStore();
+    const adminUser = {
+      id: 1,
+      username: 'admin',
+      email: 'admin@protectyou.com',
+      fullName: 'ProtectYou Claims Admin',
+      role: 'ADMIN' as const,
+      assignedMarkets: ['UK', 'US'] as ('UK' | 'US')[],
+      impersonatedBy: null,
+    };
+
+    const { rerender } = render(
+      <Provider store={store}>
+        <TooltipProvider>
+          <TopHeaderBar
+            user={adminUser}
+            marketsCount={6}
+            isConnected
+            adminView="claims"
+            onAdminViewChange={vi.fn()}
+            onNewClaimClick={vi.fn()}
+            onOpenProfile={vi.fn()}
+            onLogout={vi.fn()}
+          />
+          <FilterBar markets={[]} adjusters={['Sarah Chen', 'Marcus Vance']} isAdmin />
+        </TooltipProvider>
+      </Provider>,
+    );
+
+    expect(screen.queryByLabelText('Active adjuster')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Filter by adjuster')).toBeInTheDocument();
+
+    rerender(
+      <Provider store={store}>
+        <TooltipProvider>
+          <FilterBar markets={[]} adjusters={['Sarah Chen', 'Marcus Vance']} isAdmin={false} />
+        </TooltipProvider>
+      </Provider>,
+    );
+
+    expect(screen.queryByLabelText('Filter by adjuster')).not.toBeInTheDocument();
   });
 });

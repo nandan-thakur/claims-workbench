@@ -161,7 +161,6 @@ export function App() {
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <TopHeaderBar
         user={user!}
-        adjusters={adjustersList}
         marketsCount={refData?.markets.length ?? 6}
         isConnected={refSuccess}
         adminView={adminView}
@@ -203,7 +202,11 @@ export function App() {
           <>
             <CaseloadKpiStrip summary={summary} isLoading={summaryLoading} />
 
-            <FilterBar markets={refData?.markets ?? []} />
+            <FilterBar
+              markets={refData?.markets ?? []}
+              adjusters={adjustersList}
+              isAdmin={isAdmin}
+            />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
               <div className="lg:col-span-5 xl:col-span-4">

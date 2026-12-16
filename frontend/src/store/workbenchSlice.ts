@@ -47,6 +47,7 @@ const workbenchSlice = createSlice({
       state.search = action.payload;
     },
     resetFilters(state) {
+      state.activeAdjuster = 'ALL';
       state.marketFilter = 'ALL';
       state.lobFilter = 'ALL';
       state.statusFilter = 'ALL';

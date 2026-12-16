@@ -3,29 +3,17 @@ import {
   LogOutIcon,
   PlusIcon,
   ShieldCheckIcon,
-  UserCheckIcon,
   UserIcon,
   UsersIcon,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setActiveAdjuster } from '@/store/workbenchSlice';
 import type { UserProfileDto } from '@/types/claims';
 
 export type AdminViewMode = 'claims' | 'adjusters';
 
 interface TopHeaderBarProps {
   user: UserProfileDto;
-  adjusters: string[];
   marketsCount: number;
   isConnected: boolean;
   adminView: AdminViewMode;
@@ -37,7 +25,6 @@ interface TopHeaderBarProps {
 
 export function TopHeaderBar({
   user,
-  adjusters,
   marketsCount,
   isConnected,
   adminView,
@@ -46,8 +33,6 @@ export function TopHeaderBar({
   onOpenProfile,
   onLogout,
 }: TopHeaderBarProps) {
-  const dispatch = useAppDispatch();
-  const activeAdjuster = useAppSelector((state) => state.workbench.activeAdjuster);
   const isAdmin = user.role === 'ADMIN';
 
   return (
@@ -100,39 +85,6 @@ export function TopHeaderBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && adminView === 'claims' && (
-            <div className="flex items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-1">
-              <UserCheckIcon className="size-3.5 text-sidebar-foreground/75" />
-              <span className="text-xs text-sidebar-foreground/75 hidden sm:inline">Adjuster:</span>
-              <Select
-                value={activeAdjuster}
-                onValueChange={(val) => {
-                  if (val) dispatch(setActiveAdjuster(val));
-                }}
-              >
-                <SelectTrigger
-                  size="sm"
-                  aria-label="Active adjuster"
-                  className="h-6 border-0 bg-transparent px-1 text-xs text-sidebar-foreground focus-visible:ring-sidebar-ring"
-                >
-                  <SelectValue>
-                    {(val: string) => (!val || val === 'ALL' ? 'All Adjusters' : val)}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="ALL">All Adjusters</SelectItem>
-                    {adjusters.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
           {(!isAdmin || adminView === 'claims') && (
             <Button size="sm" onClick={onNewClaimClick}>
               <PlusIcon data-icon="inline-start" />

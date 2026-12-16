@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { createClaimSchema, updateExposureSchema } from '@/schemas/claimSchemas';
-import workbenchReducer, { resetFilters, setMarketFilter } from '@/store/workbenchSlice';
+import workbenchReducer, {
+  resetFilters,
+  setActiveAdjuster,
+  setMarketFilter,
+} from '@/store/workbenchSlice';
 
 describe('Workbench store and Zod validation schemas', () => {
-  it('updates and resets market filter in workbenchSlice', () => {
-    const updated = workbenchReducer(undefined, setMarketFilter('UK'));
+  it('updates and resets market and adjuster filters in workbenchSlice', () => {
+    const withMarket = workbenchReducer(undefined, setMarketFilter('UK'));
+    const updated = workbenchReducer(withMarket, setActiveAdjuster('Sarah Chen'));
     expect(updated.marketFilter).toBe('UK');
+    expect(updated.activeAdjuster).toBe('Sarah Chen');
 
     const reset = workbenchReducer(updated, resetFilters());
     expect(reset.marketFilter).toBe('ALL');
+    expect(reset.activeAdjuster).toBe('ALL');
   });
 
   it('rejects exposure update when paidToDate exceeds grossReserve', () => {

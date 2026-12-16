@@ -168,9 +168,10 @@
   - **Caught Post-Seed Unmount UX Race**: In `App.tsx`, invalidating `Bootstrap` right after `seedDemoData()` flips `bootstrapStatus.initialized` to `true`, which would immediately unmount `BootstrapWelcomeScreen` before the user could copy the one-time Admin credentials. Persisted `recentSeedAdminCredentials` in `authSlice` and kept `BootstrapWelcomeScreen` visible until the user clicks `"Log In as Admin"` or `"Enter Credentials Manually"`.
   - **Fixed JWT Download Auth Gap**: Replaced plain `<a href>` document download links in `DocumentsTab.tsx` with authenticated `fetch(..., { headers: { Authorization: Bearer ... } })` → `Blob` download so JWT-protected downloads succeed in the browser.
   - **Added Seamless Evaluator Impersonation Return Flow**: Stored `adminBackup` in `authSlice` (`sessionStorage`) when Admin clicks `"Log In as Adjuster"`, rendering a `"Return to Admin"` banner inside the Adjuster Panel.
+  - **Moved Admin Adjuster Filter from Header to FilterBar (Developer Override)**: Developer noted that showing an adjuster dropdown in `TopHeaderBar` looks confusing when logged in as `ADMIN` (since impersonation happens in `AdminAdjustersPanel`). Removed the `Active adjuster` dropdown from `TopHeaderBar.tsx`, added an Admin-only `Filter by adjuster` select into `FilterBar.tsx`, and included `activeAdjuster = 'ALL'` in `workbenchSlice.resetFilters()`.
 
 - **Outcome**:
-  - `oxlint` (`0` errors, `0` custom warnings), `vitest --run` (`4` files, `11/11` passing including `AuthAndAdmin.test.tsx`), and `tsc -b && vite build` (`1.29s`).
+  - `oxlint` (`0` errors, `0` custom warnings), `vitest --run` (`4` files, `12/12` passing including `AuthAndAdmin.test.tsx` & `store.test.ts`), and `tsc -b && vite build` (`1.29s`).
 
 
 

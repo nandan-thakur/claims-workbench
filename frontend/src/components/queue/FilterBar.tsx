@@ -14,6 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   resetFilters,
+  setActiveAdjuster,
   setLobFilter,
   setMarketFilter,
   setSearch,
@@ -37,15 +38,17 @@ const ALL_STATUSES: ClaimStatus[] = [
 
 interface FilterBarProps {
   markets: MarketDto[];
+  adjusters: string[];
+  isAdmin: boolean;
 }
 
-export function FilterBar({ markets }: FilterBarProps) {
+export function FilterBar({ markets, adjusters, isAdmin }: FilterBarProps) {
   const dispatch = useAppDispatch();
-  const { marketFilter, lobFilter, statusFilter, slaAtRiskOnly, search } = useAppSelector(
-    (state) => state.workbench,
-  );
+  const { activeAdjuster, marketFilter, lobFilter, statusFilter, slaAtRiskOnly, search } =
+    useAppSelector((state) => state.workbench);
 
   const hasFilters =
+    (isAdmin && activeAdjuster !== 'ALL') ||
     marketFilter !== 'ALL' ||
     lobFilter !== 'ALL' ||
     statusFilter !== 'ALL' ||
@@ -130,6 +133,31 @@ export function FilterBar({ markets }: FilterBarProps) {
           </SelectGroup>
         </SelectContent>
       </Select>
+
+      {isAdmin && (
+        <Select
+          value={activeAdjuster}
+          onValueChange={(val) => {
+            if (val) dispatch(setActiveAdjuster(val));
+          }}
+        >
+          <SelectTrigger aria-label="Filter by adjuster" className="w-[175px]">
+            <SelectValue>
+              {(val: string) => (!val || val === 'ALL' ? 'All Adjusters' : val)}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="ALL">All Adjusters</SelectItem>
+              {adjusters.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      )}
 
       <Toggle
         variant="outline"
