@@ -73,4 +73,23 @@
 ### Bugs Caught During Testing
 - **Nested JSON ID Match in Integration Test**: `ClaimWorkbenchIntegrationTest.createsFnolClaimAndUpdatesExposureWithOverLimitWarning` initially failed with `404` because greedy regex `.*"id":(\d+).*` matched nested `policy.id` instead of the top-level claim `id`. Replaced with first-match `Pattern.compile("\"id\":(\\d+)")`, bringing all 13 unit and MockMvc tests to green (`0` failures, `0` warnings).
 
+---
+
+## Entry 5 — Phase 4 Frontend Foundation (`create-vite`, `shadcn/ui`, RTK Query, RHF + Zod)
+
+**Goal**: Scaffold the Vite + React 19 + TypeScript frontend using official CLI tooling, install `shadcn/ui` (`base-nova`), configure Redux Toolkit (RTK Query) + React Hook Form + Zod, and verify lint, tests, and production build.
+
+### Direction, Overrides & Engineering Decisions
+1. **Standard CLI Scaffolding Over Manual Boilerplate**:
+   - Initially drafted `frontend/package.json` manually; overrode this per standard workflow to run `npx create-vite@latest frontend --template react-ts` (`v9.4.1`, bringing `oxlint`, Vite `8.4.4`, React `19.3.1`, TypeScript `7.0.2`) and `npx shadcn@latest init` + `npx shadcn@latest add` (`v4.24.1`, Base UI primitives).
+2. **State & Form Architecture (`RTK Query` + `React Hook Form` + `Zod`)**:
+   - Configured a unified Redux Toolkit store (`store.ts`, `workbenchSlice.ts`, `claimsApi.ts`) with tag invalidation (`Summary`, `Claims`, `Claim`, `ReferenceData`) and Zod 4 validation schemas (`claimSchemas.ts`).
+
+### Tooling & Compatibility Catches
+- **TypeScript 7.0.2 `baseUrl` Removal & `shadcn` Generated Imports**:
+  - `typescript-eslint` conflicted with TypeScript 7.0 (`<6.1.0` peer constraint), whereas `create-vite` uses `oxlint` (`1.97.0`), resolving TypeScript `7.0.2` cleanly.
+  - `tsc -b` flagged `TS5102` (`baseUrl` removed in TS 7.0); removed `baseUrl` while retaining `paths: { "@/*": ["./src/*"] }`.
+  - Discovered `shadcn@4.24.1` generated `import { cn } from "cn"` across `src/components/ui/*.tsx` and `next-themes` inside `sonner.tsx` (a Next.js dependency unused in Vite), plus an unused `React` import in `scroll-area.tsx`. Normalized all UI primitives and verified `oxlint` (`0` errors), `vitest` (`3/3` passing), and `tsc -b && vite build` (`1.55s`).
+
+
 
