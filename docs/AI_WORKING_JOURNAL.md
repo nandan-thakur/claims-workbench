@@ -38,6 +38,20 @@
 
 ---
 
-## Entry 3 — Phase 1 Scaffolding & Contract Verification
+## Entry 3 — Phase 2 Stack Alignment, Live PostgreSQL 19 & Spring Boot 4.2.0 Catches
 
-*(To be updated as Phase 2 Backend and Phase 3 Frontend are implemented, capturing build errors, test discoveries, UI critiques, and code-level overrides.)*
+**Goal**: Verify latest stable software versions online, align frontend architecture to Redux Toolkit (RTK Query) + React Hook Form + Zod + `shadcn/ui`, and prove Java 25 + Spring Boot `4.2.0` + PostgreSQL 19 + Flyway 12 boot cleanly.
+
+### Decisions & Overrides
+1. **Frontend State & Form Stack Upgrade (`ADR-003` updated)**:
+   - Replaced TanStack Query + ad-hoc form state with **Redux Toolkit + RTK Query (`2.16.0`)**, **React Hook Form (`7.93.0`)**, **Zod (`4.6.7`)**, and **`shadcn/ui`** over **Vite (`8.4.4`) + React (`19.3.1`)**.
+   - *Reasoning*: RTK Query eliminates manual `fetch`/cache invalidation boilerplate and shares one store with workbench UI state (active adjuster, selected claim, queue filters), while React Hook Form + Zod enforces declarative client validation aligned with OpenAPI constraints.
+2. **PostgreSQL 19 & Spring Boot 4.2.0 Verification**:
+   - Verified latest stable versions online (`postgres:19-alpine`, `spring-boot-starter-parent:4.2.0`, `springdoc-openapi-starter-webmvc-ui:3.3.0`).
+
+### Real Issues Caught & Fixed
+- **Spring Initializr Version Suffix Bug**: `start.spring.io` wrote `<version>4.2.0.RELEASE</version>` into `pom.xml`, which failed resolution on Maven Central (`4.2.0` is the published coordinate). Caught during `./mvnw.cmd test` and corrected.
+- **PostgreSQL 19 Docker Mount Breaking Change**: `postgres:19-alpine` exited on startup when mounted at `/var/lib/postgresql/data`, requiring `/var/lib/postgresql` so `pg_ctlcluster`/versioned directories work properly. Inspected `docker logs`, updated `docker-compose.yml`, and verified `healthy` status.
+- **Cross-Engine Flyway SQL Compatibility (`TIMESTAMPTZ`)**: `V1__init_schema.sql` initially used PostgreSQL shorthand `TIMESTAMPTZ`, which failed in H2's PostgreSQL-compatibility test profile. Replaced with SQL-standard `TIMESTAMP WITH TIME ZONE` so identical Flyway migrations run cleanly on both PostgreSQL 19 (`V1` + `V2`) and isolated H2 test runs.
+- **Local `JAVA_HOME` Mismatch**: Local Windows `JAVA_HOME` pointed to an old `jdk-21` path while OpenJDK `25.0.5.1` (`Temurin`) was installed; explicitly documented and verified `./mvnw.cmd test` and `spring-boot:run` against live PostgreSQL 19 (`/actuator/health` → `UP`).
+

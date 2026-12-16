@@ -7,15 +7,15 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 ## 1. Repository Layout
 
 - `package.json` — Root npm workspace (`"workspaces": ["frontend"]`) and unified command surface for PostgreSQL, backend, and frontend.
-- `docker-compose.yml` — PostgreSQL 17 Alpine (`protectyou-claims-db`) with persistent volume `protectyou_pgdata`.
+- `docker-compose.yml` — PostgreSQL 19 Alpine (`protectyou-claims-db`) with persistent volume `protectyou_pgdata`.
 - `docs/` — Single source of truth for all project documentation:
   - `docs/contracts/openapi.yaml` — OpenAPI 3.0.3 API contract between frontend and backend.
   - `docs/ARCHITECTURE.md` — Domain model, state machine, sync/async boundaries, and failure modes.
   - `docs/adr/` — Architecture Decision Records (`ADR-001` through `ADR-004`).
   - `docs/ROADMAP.md` — Prioritized backlog and known sprint trade-offs.
   - `docs/AI_WORKING_JOURNAL.md` — Mandatory log of AI direction, challenges, overrides, and reflections.
-- `backend/` — Java 25 + Spring Boot 4.2.x modular monolith (Maven Wrapper).
-- `frontend/` — Vite + React 19 + TypeScript + Tailwind CSS + `shadcn/ui` + TanStack Query.
+- `backend/` — Java 25 + Spring Boot 4.2.0 modular monolith (Maven Wrapper).
+- `frontend/` — Vite + React 19 + TypeScript + Tailwind CSS + `shadcn/ui` + Redux Toolkit (RTK Query) + React Hook Form + Zod.
 
 ---
 
@@ -48,15 +48,17 @@ Guidance for AI coding agents and developers working in `claims-workbench/`.
 
 ## 4. Frontend Engineering Rules (`frontend/`)
 
-- **Stack**: Vite + React 19 + TypeScript + Tailwind CSS + `shadcn/ui` + TanStack Query.
+- **Stack**: Vite + React 19 + TypeScript + Tailwind CSS + `shadcn/ui` + Redux Toolkit (RTK Query) + React Hook Form + Zod.
 - **`shadcn/ui` Conventions**:
   - Compose existing `src/components/ui/*` primitives (`Button`, `Card`, `Badge`, `Tabs`, `Select`, `Input`, `ToggleGroup`, `Dialog`, `AlertDialog`, `Alert`, `Progress`, `Skeleton`, `Empty`, `Spinner`, `Field`, `Tooltip`, `Sonner`) rather than building raw HTML/div substitutes.
   - Use semantic design tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, `border-border`, `text-destructive`) — avoid hardcoded utility color overrides unless semantically required for domain status badges.
   - Use `flex`/`grid` with `gap-*` (avoid `space-x-*`/`space-y-*`), `size-*` for equal width/height, `cn()` for conditional classes, and `FieldGroup` + `Field` for forms.
   - Always include `DialogTitle`/`AlertDialogTitle` (use `sr-only` if hidden) and `TabsTrigger` inside `TabsList`.
 - **Resilience & State**:
+  - Use **RTK Query** (`createApi` + tag invalidation) for server state and caching, avoiding manual `fetch`/`useEffect` boilerplate.
+  - Use **React Hook Form + Zod** (`@hookform/resolvers/zod`) for all form validation (FNOL intake, exposure adjustments, transition reasons, repairer messages).
   - Surface `409 Conflict` stale-version errors explicitly with a recovery action to refresh the latest claim.
-  - Poll gently via TanStack Query while any claim document is `SCANNING` or any repairer message is `QUEUED` or `DISPATCHED`.
+  - Use RTK Query `pollingInterval` while any claim document is `SCANNING` or any repairer message is `QUEUED` or `DISPATCHED`.
 
 ---
 

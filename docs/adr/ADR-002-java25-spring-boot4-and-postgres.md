@@ -9,9 +9,9 @@ The assessment constrains the backend to C#/.NET or Java/Spring Boot and leaves 
 
 ## Decision
 
-1. **Backend**: **Java 25 + Spring Boot 4.2.x** (Spring Framework 7 / Jakarta EE 11) with the **Maven Wrapper (`mvnw` / `mvnw.cmd`)**.
+1. **Backend**: **Java 25 + Spring Boot 4.2.0** (Spring Framework 7 / Jakarta EE 11) with the **Maven Wrapper (`mvnw` / `mvnw.cmd`)**.
    - Avoid Lombok and instead use native **Java `record`s** for immutable DTOs and explicit JPA constructors/accessors.
-2. **Database**: **PostgreSQL 17 Alpine** provisioned via `docker-compose.yml` with **Flyway 11** (`spring-boot-starter-flyway` + `flyway-database-postgresql`) managing versioned SQL migrations.
+2. **Database**: **PostgreSQL 19 Alpine** provisioned via `docker-compose.yml` with **Flyway 11** (`spring-boot-starter-flyway` + `flyway-database-postgresql`) managing versioned SQL migrations.
 3. **Automated Test Isolation**: Use an H2 PostgreSQL-compatibility test profile (or Testcontainers when Docker socket is available) so unit/slice/MockMvc tests execute rapidly with zero external daemon friction.
 
 ## Alternatives Considered
@@ -23,4 +23,4 @@ The assessment constrains the backend to C#/.NET or Java/Spring Boot and leaves 
 
 - Real PostgreSQL constraints, indexes, and transactional guarantees are exercised locally via `npm run db:up`.
 - Maven Wrapper eliminates global Maven installation requirements for evaluators.
-- Spring Boot 4 modular starters (`spring-boot-starter-flyway`, `springdoc-openapi-starter-webmvc-ui` 3.x) must be declared explicitly.
+- - Spring Boot 4 modular starters (`spring-boot-starter-flyway`, `springdoc-openapi-starter-webmvc-ui` 3.3.0) must be declared explicitly.

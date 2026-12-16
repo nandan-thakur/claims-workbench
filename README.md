@@ -6,9 +6,9 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 
 ## Project Status
 
-- **Phase 1 (Current)**: Repository layout, Docker Compose PostgreSQL setup, npm workspace orchestration, OpenAPI 3.0.3 contract, Architecture Decision Records, Roadmap, and initial AI Working Journal.
-- **Phase 2 (Next)**: Backend implementation (`backend/` — Java 25 + Spring Boot 4.2.x + Flyway + PostgreSQL).
-- **Phase 3 (Planned)**: Frontend implementation (`frontend/` — Vite + React 19 + TypeScript + Tailwind CSS + TanStack Query).
+- **Phase 2 (Current)**: Backend foundation (`backend/` — Java 25 + Spring Boot 4.2.0 + Flyway 11 + PostgreSQL 19).
+- **Phase 3 (Next)**: Backend domain logic, REST controllers & integration tests.
+- **Phase 4–5 (Planned)**: Frontend implementation (`frontend/` — Vite + React 19 + TypeScript + `shadcn/ui` + Redux Toolkit / RTK Query + React Hook Form + Zod).
 
 ---
 
@@ -16,10 +16,10 @@ A unified **Claims Workbench** built for **ProtectYou Insurance** (Chubb Enginee
 
 | Layer | Choice | Rationale |
 | :--- | :--- | :--- |
-| **Backend** | Java 25 + Spring Boot 4.2.x (Maven Wrapper) | First-class Java 25 support, modular starters, strong transactional & validation ecosystem |
-| **Database** | PostgreSQL 17 (via Docker Compose) + Flyway 11 | Production-grade relational ACID guarantees, native numeric precision, deterministic SQL migrations |
-| **API Contract** | OpenAPI 3.0.3 + RFC 7807 `ProblemDetail` | Enables independent frontend/backend development against a shared explicit contract |
-| **Frontend** | Vite + React 19 + TypeScript + Tailwind CSS + TanStack Query | Fast SPA build/HMR tailored for a dense, stateful master-detail adjuster workspace |
+| **Backend** | Java 25 + Spring Boot 4.2.0 (Maven Wrapper) | First-class Java 25 support, modular starters, strong transactional & validation ecosystem |
+| **Database** | PostgreSQL 19 (via Docker Compose) + Flyway 11 | Production-grade relational ACID guarantees, native numeric precision, deterministic SQL migrations |
+| **API Contract** | OpenAPI 3.0.3 (`springdoc-openapi` 3.3.0) + RFC 7807 `ProblemDetail` | Enables independent frontend/backend development against a shared explicit contract |
+| **Frontend** | Vite + React 19 + TypeScript + `shadcn/ui` + RTK Query + React Hook Form + Zod | Fast SPA build/HMR, consistent accessible design system, low-boilerplate server cache & schema-validated forms |
 | **Monorepo Orchestration** | Root `package.json` (npm workspaces) | Single command surface from repo root for database, backend, and frontend workflows |
 
 ---
@@ -87,7 +87,7 @@ claims-workbench/
 - **Architecture Decision Records**: [`docs/adr/`](docs/adr/)
   - [ADR-001: Modular Monolith & Contract-First OpenAPI Boundary](docs/adr/ADR-001-modular-monolith-and-openapi-contract.md)
   - [ADR-002: Java 25, Spring Boot 4 & Dockerized PostgreSQL](docs/adr/ADR-002-java25-spring-boot4-and-postgres.md)
-  - [ADR-003: Vite + React + TypeScript + TanStack Query Workbench](docs/adr/ADR-003-vite-react-typescript-workbench.md)
+  - [ADR-003: Vite + React + TypeScript + `shadcn/ui` + RTK Query + RHF + Zod](docs/adr/ADR-003-vite-react-typescript-workbench.md)
   - [ADR-004: Sync vs. Async Boundaries & Failure Resilience](docs/adr/ADR-004-sync-vs-async-and-failure-resilience.md)
 - **Roadmap & Known Gaps**: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - **AI Working Journal (Mandatory)**: [`docs/AI_WORKING_JOURNAL.md`](docs/AI_WORKING_JOURNAL.md)
