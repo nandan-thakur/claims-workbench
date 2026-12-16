@@ -1,0 +1,815 @@
+openapi: 3.0.3
+info:
+  title: ProtectYou Insurance — Claims Workbench API
+  version: 1.0.0
+  description: >
+    Contract-first REST API specification between the Claims Workbench SPA (Vite/React)
+    and the Claims Backend service (Spring Boot 4 / Java 25). Uses RFC 7807 ProblemDetail
+    for error responses and explicit version fields for optimistic concurrency control.
+servers:
+  - url: http://localhost:8080
+    description: Local Spring Boot development server
+
+tags:
+  - name: Workbench
+    description: Caseload KPI aggregation and reference data
+  - name: Claims
+    description: Claim triage queue, detail hydration, lifecycle transitions, and liability exposure
+  - name: Documents
+    description: Claim evidence attachment and async scan tracking
+  - name: Repairer Comms
+    description: Transactional outbox messaging with partner repairers
+
+paths:
+  /api/v1/workbench/summary:
+    get:
+      tags: [Workbench]
+      summary: Get adjuster caseload KPI summary and USD-normalized exposure rollup
+      parameters:
+        - name: adjuster
+          in: query
+          schema:
+            type: string
+        - name: marketCode
+          in: query
+          schema:
+            $ref: '#/components/schemas/MarketCode'
+      responses:
+        '200':
+          description: Workload KPI summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchSummaryDto'
+
+  /api/v1/reference-data:
+    get:
+      tags: [Workbench]
+      summary: List supported markets, lines of business, policies, and partner repairers
+      responses:
+        '200':
+          description: Reference metadata for filters and FNOL intake
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceDataDto'
+
+  /api/v1/claims:
+    get:
+      tags: [Claims]
+      summary: Search and filter the adjuster caseload queue
+      parameters:
+        - name: marketCode
+          in: query
+          schema:
+            $ref: '#/components/schemas/MarketCode'
+        - name: lineOfBusiness
+          in: query
+          schema:
+            $ref: '#/components/schemas/LineOfBusiness'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ClaimStatus'
+        - name: adjuster
+          in: query
+          schema:
+            type: string
+        - name: slaAtRiskOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 25
+      responses:
+        '200':
+          description: Paginated claim queue items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimQueuePageDto'
+    post:
+      tags: [Claims]
+      summary: Create a new First Notice of Loss (FNOL) claim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClaimRequest'
+      responses:
+        '201':
+          description: Created claim detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDetailDto'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}:
+    get:
+      tags: [Claims]
+      summary: Get full claim detail including policy, claimant, exposure, events, docs, and repairer thread
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      responses:
+        '200':
+          description: Claim detail payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDetailDto'
+        '404':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}/status:
+    patch:
+      tags: [Claims]
+      summary: Transition claim lifecycle status with optimistic locking and audit logging
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClaimStatusRequest'
+      responses:
+        '200':
+          description: Updated claim detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDetailDto'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}/exposure:
+    patch:
+      tags: [Claims]
+      summary: Update gross reserve, paid-to-date, and deductible with policy limit check
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExposureRequest'
+      responses:
+        '200':
+          description: Updated claim detail with recalculated exposure metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDetailDto'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}/repairer:
+    patch:
+      tags: [Claims]
+      summary: Assign or reassign a partner repairer
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRepairerRequest'
+      responses:
+        '200':
+          description: Updated claim detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDetailDto'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/claims/{claimId}/documents:
+    post:
+      tags: [Documents]
+      summary: Upload a claim document (returns 202 Accepted while async scan runs)
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, category, uploadedBy]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                category:
+                  $ref: '#/components/schemas/DocumentCategory'
+                uploadedBy:
+                  type: string
+      responses:
+        '202':
+          description: Document stored and queued for async scan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimDocumentDto'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}/documents/{documentId}/download:
+    get:
+      tags: [Documents]
+      summary: Download a claim document binary
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: File stream
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}/documents/{documentId}:
+    delete:
+      tags: [Documents]
+      summary: Remove a claim document and log audit event
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Document deleted
+
+  /api/v1/claims/{claimId}/messages:
+    post:
+      tags: [Repairer Comms]
+      summary: Queue an outbound message to the assigned partner repairer (async dispatch)
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRepairerMessageRequest'
+      responses:
+        '202':
+          description: Message queued in outbox
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairerMessageDto'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/claims/{claimId}/messages/{messageId}/retry:
+    post:
+      tags: [Repairer Comms]
+      summary: Retry a failed outbound repairer message
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '202':
+          description: Message re-queued for async dispatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairerMessageDto'
+
+  /api/v1/claims/{claimId}/messages/simulate-inbound:
+    post:
+      tags: [Repairer Comms]
+      summary: Simulate an inbound partner repairer webhook reply for local demo/testing
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulateInboundReplyRequest'
+      responses:
+        '201':
+          description: Inbound repairer reply recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairerMessageDto'
+
+components:
+  parameters:
+    ClaimId:
+      name: claimId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  responses:
+    ProblemError:
+      description: RFC 7807 Problem Details error response
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ConflictError:
+      description: Optimistic concurrency conflict (stale claim version)
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ProblemDetail'
+              - type: object
+                properties:
+                  currentVersion:
+                    type: integer
+                    format: int64
+                  currentStatus:
+                    $ref: '#/components/schemas/ClaimStatus'
+
+  schemas:
+    MarketCode:
+      type: string
+      enum: [UK, US, DE, SG, AU, JP]
+    LineOfBusiness:
+      type: string
+      enum: [MOTOR, PROPERTY]
+    ClaimStatus:
+      type: string
+      enum:
+        - FNOL_RECEIVED
+        - UNDER_REVIEW
+        - AWAITING_DOCUMENTS
+        - REPAIR_AUTHORIZED
+        - IN_REPAIR
+        - SETTLEMENT_PENDING
+        - SETTLED
+        - CLOSED
+        - REJECTED
+    ClaimPriority:
+      type: string
+      enum: [CRITICAL, HIGH, MEDIUM, LOW]
+    DocumentCategory:
+      type: string
+      enum: [ESTIMATE, POLICE_REPORT, PHOTO_EVIDENCE, INVOICE, POLICY_SCHEDULE, OTHER]
+    ScanStatus:
+      type: string
+      enum: [SCANNING, VERIFIED, QUARANTINED]
+    DispatchStatus:
+      type: string
+      enum: [QUEUED, DISPATCHED, DELIVERED, FAILED]
+
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+    WorkbenchSummaryDto:
+      type: object
+      required: [openClaimsCount, slaAtRiskCount, slaBreachedCount, totalNetExposureUsd, pendingRepairerCount]
+      properties:
+        openClaimsCount:
+          type: integer
+        slaAtRiskCount:
+          type: integer
+        slaBreachedCount:
+          type: integer
+        totalNetExposureUsd:
+          type: number
+          format: double
+        pendingRepairerCount:
+          type: integer
+
+    MarketDto:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/MarketCode'
+        name:
+          type: string
+        currency:
+          type: string
+        fxRateToUsd:
+          type: number
+        slaTargetHours:
+          type: integer
+
+    RepairerDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        marketCode:
+          $ref: '#/components/schemas/MarketCode'
+        specialty:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        slaResponseHours:
+          type: integer
+
+    PolicySummaryDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        policyNumber:
+          type: string
+        marketCode:
+          $ref: '#/components/schemas/MarketCode'
+        lineOfBusiness:
+          $ref: '#/components/schemas/LineOfBusiness'
+        holderName:
+          type: string
+        coverageLimit:
+          type: number
+        deductible:
+          type: number
+        status:
+          type: string
+
+    ReferenceDataDto:
+      type: object
+      properties:
+        markets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketDto'
+        repairers:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepairerDto'
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicySummaryDto'
+        adjusters:
+          type: array
+          items:
+            type: string
+
+    ClaimQueueItemDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        claimNumber:
+          type: string
+        marketCode:
+          $ref: '#/components/schemas/MarketCode'
+        lineOfBusiness:
+          $ref: '#/components/schemas/LineOfBusiness'
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        priority:
+          $ref: '#/components/schemas/ClaimPriority'
+        claimantName:
+          type: string
+        policyNumber:
+          type: string
+        assignedAdjuster:
+          type: string
+        currency:
+          type: string
+        netOutstandingExposure:
+          type: number
+        overLimitWarning:
+          type: boolean
+        slaDueAt:
+          type: string
+          format: date-time
+        slaBreached:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+
+    ClaimQueuePageDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimQueueItemDto'
+        totalItems:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        size:
+          type: integer
+        totalPages:
+          type: integer
+
+    ClaimDetailDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        claimNumber:
+          type: string
+        marketCode:
+          $ref: '#/components/schemas/MarketCode'
+        lineOfBusiness:
+          $ref: '#/components/schemas/LineOfBusiness'
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        allowedNextStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimStatus'
+        priority:
+          $ref: '#/components/schemas/ClaimPriority'
+        assignedAdjuster:
+          type: string
+        incidentDate:
+          type: string
+          format: date
+        reportedAt:
+          type: string
+          format: date-time
+        slaDueAt:
+          type: string
+          format: date-time
+        slaBreached:
+          type: boolean
+        incidentLocation:
+          type: string
+        incidentSummary:
+          type: string
+        currency:
+          type: string
+        grossReserve:
+          type: number
+        paidToDate:
+          type: number
+        deductibleApplied:
+          type: number
+        netOutstandingExposure:
+          type: number
+        coverageRemaining:
+          type: number
+        overLimitWarning:
+          type: boolean
+        netExposureUsd:
+          type: number
+        version:
+          type: integer
+          format: int64
+        policy:
+          $ref: '#/components/schemas/PolicySummaryDto'
+        claimant:
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            fullName:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+            preferredContact:
+              type: string
+        assignedRepairer:
+          $ref: '#/components/schemas/RepairerDto'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimEventDto'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimDocumentDto'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepairerMessageDto'
+
+    ClaimEventDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        eventType:
+          type: string
+        actor:
+          type: string
+        summary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ClaimDocumentDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fileName:
+          type: string
+        contentType:
+          type: string
+        fileSizeBytes:
+          type: integer
+          format: int64
+        category:
+          $ref: '#/components/schemas/DocumentCategory'
+        scanStatus:
+          $ref: '#/components/schemas/ScanStatus'
+        uploadedBy:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+
+    RepairerMessageDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        direction:
+          type: string
+          enum: [OUTBOUND, INBOUND]
+        senderName:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        dispatchStatus:
+          $ref: '#/components/schemas/DispatchStatus'
+        attemptCount:
+          type: integer
+        lastError:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        dispatchedAt:
+          type: string
+          format: date-time
+
+    CreateClaimRequest:
+      type: object
+      required: [policyId, claimantName, claimantEmail, incidentDate, incidentLocation, incidentSummary, priority, initialReserve, assignedAdjuster]
+      properties:
+        policyId:
+          type: integer
+          format: int64
+        claimantName:
+          type: string
+        claimantEmail:
+          type: string
+          format: email
+        claimantPhone:
+          type: string
+        incidentDate:
+          type: string
+          format: date
+        incidentLocation:
+          type: string
+        incidentSummary:
+          type: string
+        priority:
+          $ref: '#/components/schemas/ClaimPriority'
+        initialReserve:
+          type: number
+          minimum: 0
+        assignedAdjuster:
+          type: string
+
+    UpdateClaimStatusRequest:
+      type: object
+      required: [targetStatus, version, actor]
+      properties:
+        targetStatus:
+          $ref: '#/components/schemas/ClaimStatus'
+        reason:
+          type: string
+        actor:
+          type: string
+        version:
+          type: integer
+          format: int64
+
+    UpdateExposureRequest:
+      type: object
+      required: [grossReserve, paidToDate, deductibleApplied, actor, version]
+      properties:
+        grossReserve:
+          type: number
+          minimum: 0
+        paidToDate:
+          type: number
+          minimum: 0
+        deductibleApplied:
+          type: number
+          minimum: 0
+        reason:
+          type: string
+        actor:
+          type: string
+        version:
+          type: integer
+          format: int64
+
+    AssignRepairerRequest:
+      type: object
+      required: [repairerId, actor, version]
+      properties:
+        repairerId:
+          type: integer
+          format: int64
+        actor:
+          type: string
+        version:
+          type: integer
+          format: int64
+
+    SendRepairerMessageRequest:
+      type: object
+      required: [subject, body, senderName]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+        senderName:
+          type: string
+
+    SimulateInboundReplyRequest:
+      type: object
+      required: [subject, body]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string

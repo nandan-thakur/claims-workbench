@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: protectyou-claims-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-protectyou_claims}
+      POSTGRES_USER: ${POSTGRES_USER:-protectyou}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-protectyou_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - protectyou_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-protectyou} -d ${POSTGRES_DB:-protectyou_claims}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  protectyou_pgdata:
